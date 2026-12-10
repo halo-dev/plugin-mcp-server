@@ -2,7 +2,7 @@
 import type { McpTool } from '@/api'
 import JsonSchemaViewer from '@/components/JsonSchemaViewer.vue'
 import { toolCategoryLabel } from '@/utils/tool'
-import { VButton, VModal, VSpace, VTag } from '@halo-dev/components'
+import { VButton, VDescription, VDescriptionItem, VModal, VSpace, VTag } from '@halo-dev/components'
 import { useTemplateRef } from 'vue'
 
 defineProps<{
@@ -31,7 +31,7 @@ const modal = useTemplateRef<InstanceType<typeof VModal>>('modal')
         <div class=":uno: flex flex-wrap items-center gap-2">
           <code class=":uno: break-all text-sm text-foreground-secondary">{{ tool.name }}</code>
           <VTag>{{ tool.source.type === 'BUILT_IN' ? '内置' : '插件' }}</VTag>
-          <VTag v-if="tool.destructive" theme="danger">破坏性</VTag>
+          <VTag v-if="tool.destructive" color="danger">破坏性</VTag>
           <VTag v-else-if="tool.readOnly">只读</VTag>
           <VTag v-else>写入</VTag>
         </div>
@@ -43,23 +43,18 @@ const modal = useTemplateRef<InstanceType<typeof VModal>>('modal')
         </p>
       </section>
 
-      <dl class=":uno: grid gap-4 rounded-md bg-surface-subtle p-4 sm:grid-cols-2">
-        <div>
-          <dt class=":uno: text-xs text-foreground-muted">来源</dt>
-          <dd class=":uno: mt-1 text-sm text-foreground">
-            {{ tool.source.displayName }}
-            <span v-if="tool.source.version" class=":uno: text-foreground-muted">
-              v{{ tool.source.version }}
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt class=":uno: text-xs text-foreground-muted">分类</dt>
-          <dd class=":uno: mt-1 text-sm text-foreground">
-            {{ toolCategoryLabel(tool.category, tool.source.type) }}
-          </dd>
-        </div>
-      </dl>
+      <VDescription :columns="2" bordered>
+        <VDescriptionItem label="来源">
+          {{ tool.source.displayName }}
+          <span v-if="tool.source.version" class=":uno: text-foreground-muted">
+            v{{ tool.source.version }}
+          </span>
+        </VDescriptionItem>
+        <VDescriptionItem
+          label="分类"
+          :content="toolCategoryLabel(tool.category, tool.source.type)"
+        />
+      </VDescription>
 
       <JsonSchemaViewer
         title="Input Schema"

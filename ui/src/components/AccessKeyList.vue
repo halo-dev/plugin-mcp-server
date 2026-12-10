@@ -13,9 +13,7 @@ const creationModalVisible = shallowRef(false)
 <template>
   <VCard :body-class="['!p-0']" title="MCP 密钥">
     <template #actions>
-      <div class=":uno: px-4">
-        <VButton type="secondary" size="sm" @click="creationModalVisible = true">新建</VButton>
-      </div>
+      <VButton color="neutral" size="sm" @click="creationModalVisible = true">新建</VButton>
     </template>
     <VLoading v-if="isLoading" />
     <VEmpty
@@ -24,7 +22,7 @@ const creationModalVisible = shallowRef(false)
       message="无法获取 MCP 密钥列表，请检查网络后重试。"
     >
       <template #actions>
-        <VButton type="primary" @click="refetch()">重试</VButton>
+        <VButton color="primary" @click="refetch()">重试</VButton>
       </template>
     </VEmpty>
     <VEmpty
@@ -34,7 +32,7 @@ const creationModalVisible = shallowRef(false)
     >
       <template #actions>
         <VSpace>
-          <VButton type="secondary" @click="creationModalVisible = true">新建密钥</VButton>
+          <VButton color="neutral" @click="creationModalVisible = true">新建密钥</VButton>
           <VButton @click="refetch()">刷新</VButton>
         </VSpace>
       </template>

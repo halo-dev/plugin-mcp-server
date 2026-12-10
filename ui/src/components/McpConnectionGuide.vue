@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { mcpClientGuides, type McpClientId } from '@/utils/mcp-config'
-import { Toast } from '@halo-dev/components'
+import {
+  Toast,
+  VButton,
+  VSegmentedControl,
+  type SegmentedControlOption,
+} from '@halo-dev/components'
 import { computed, shallowRef, type Component } from 'vue'
 import ClaudeIcon from '~icons/simple-icons/claude'
 import OpenaiIcon from '~icons/simple-icons/openai'
@@ -17,6 +22,13 @@ const icons: Record<McpClientId, Component> = {
 const guides = mcpClientGuides()
 const active = shallowRef<McpClientId>('claude-code')
 const current = computed(() => guides.find((guide) => guide.id === active.value)!)
+const guideOptions = computed<SegmentedControlOption<McpClientId>[]>(() =>
+  guides.map((guide) => ({
+    value: guide.id,
+    label: guide.label,
+    icon: icons[guide.id],
+  })),
+)
 
 async function copy(value: string) {
   try {
@@ -30,38 +42,22 @@ async function copy(value: string) {
 
 <template>
   <div>
-    <div class=":uno: inline-flex flex-wrap gap-1 rounded-lg border border-border p-1">
-      <button
-        v-for="guide in guides"
-        :key="guide.id"
-        type="button"
-        class="tab"
-        :class="{ 'tab-active': active === guide.id }"
-        @click="active = guide.id"
-      >
-        <component :is="icons[guide.id]" />
-        {{ guide.label }}
-      </button>
-    </div>
+    <VSegmentedControl v-model="active" :options="guideOptions" size="md" aria-label="MCP 客户端" />
     <div class=":uno: relative mt-3 rounded-md bg-code p-3 text-code-foreground">
       <pre class=":uno: overflow-x-auto whitespace-pre pr-24 text-xs leading-5">{{
         current.content
       }}</pre>
       <div class=":uno: absolute right-2 top-2 flex items-center gap-2">
-        <a
+        <VButton
           v-if="current.installUrl"
+          as="a"
           :href="current.installUrl"
-          class=":uno: inline-flex items-center rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground font-medium hover:bg-primary-hover"
+          size="xs"
+          color="primary"
         >
           安装
-        </a>
-        <button
-          type="button"
-          class=":uno: inline-flex items-center rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground font-medium hover:bg-primary-hover"
-          @click="copy(current.content)"
-        >
-          复制
-        </button>
+        </VButton>
+        <VButton size="xs" color="primary" @click="copy(current.content)">复制</VButton>
       </div>
     </div>
     <p class=":uno: mt-2 text-xs text-foreground-subtle">
@@ -70,23 +66,3 @@ async function copy(value: string) {
     </p>
   </div>
 </template>
-
-<style scoped>
-.tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 0.375rem;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
-  color: var(--ui-color-foreground-secondary);
-}
-.tab:hover {
-  background-color: var(--ui-color-surface-hover);
-}
-.tab-active,
-.tab-active:hover {
-  background-color: var(--ui-color-primary);
-  color: var(--ui-color-primary-foreground);
-}
-</style>
