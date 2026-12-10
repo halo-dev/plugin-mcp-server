@@ -79,7 +79,7 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
 <template>
   <VCard title="概览">
     <div class=":uno: flex flex-col gap-4">
-      <VAlert v-if="keys && !keys.length" title="开始使用" type="info" :closable="false">
+      <VAlert v-if="keys && !keys.length" title="开始使用" color="info" :closable="false">
         <template #description>
           尚未创建 MCP 访问密钥。创建密钥后，即可在 Claude Code、Codex、Cursor、VS Code
           等客户端中接入 Halo。
@@ -87,108 +87,119 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
       </VAlert>
 
       <div class=":uno: grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
-          <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
-          >
-            <KeyIcon class=":uno: h-5 w-5" />
-          </div>
-          <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-foreground-muted">访问密钥</div>
-            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
-              {{ keys?.length ?? '0' }}
-            </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
-              {{ enabledKeyCount }} 个已启用
-            </div>
-            <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted">
-              <div class=":uno: bg-success" :style="{ width: enabledKeyWidth }" />
-              <div class=":uno: flex-1 bg-border" />
-            </div>
-          </div>
-        </div>
-
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
-          <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
-          >
-            <ToolIcon class=":uno: h-5 w-5" />
-          </div>
-          <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-foreground-muted">已注册工具</div>
-            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
-              {{ tools ? toolStats.total : '0' }}
-            </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
-              只读 {{ toolStats.readOnly }} · 写入 {{ toolStats.write }} · 破坏性
-              {{ toolStats.destructive }}
-            </div>
-            <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted">
-              <div
-                class=":uno: bg-foreground-subtle"
-                :style="{ width: toolSegmentWidth(toolStats.readOnly) }"
-              />
-              <div class=":uno: bg-primary" :style="{ width: toolSegmentWidth(toolStats.write) }" />
-              <div
-                class=":uno: bg-danger"
-                :style="{ width: toolSegmentWidth(toolStats.destructive) }"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
-          <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
-          >
-            <FlashIcon class=":uno: h-5 w-5" />
-          </div>
-          <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-foreground-muted">最近调用</div>
-            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
-              {{ recentTotal ? callTotal : '0' }}
-            </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
-              成功 {{ callSuccess }} 次
-            </div>
+        <VCard variant="soft" :body-class="['!p-3']">
+          <div class=":uno: flex items-center gap-3">
             <div
-              v-if="callTotal"
-              class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted"
+              class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
             >
-              <div class=":uno: bg-success" :style="{ width: callSegmentWidth(callSuccess) }" />
-              <div
-                class=":uno: bg-danger"
-                :style="{ width: callSegmentWidth(callTotal - callSuccess) }"
-              />
+              <KeyIcon class=":uno: h-5 w-5" />
+            </div>
+            <div class=":uno: min-w-0 flex-1">
+              <div class=":uno: text-xs text-foreground-muted">访问密钥</div>
+              <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
+                {{ keys?.length ?? '0' }}
+              </div>
+              <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
+                {{ enabledKeyCount }} 个已启用
+              </div>
+              <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                <div class=":uno: bg-success" :style="{ width: enabledKeyWidth }" />
+                <div class=":uno: flex-1 bg-border" />
+              </div>
             </div>
           </div>
-        </div>
+        </VCard>
 
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
-          <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
-          >
-            <CheckCircleIcon class=":uno: h-5 w-5" />
-          </div>
-          <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-foreground-muted">调用成功率</div>
-            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
-              {{ successRate }}
-            </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
-              {{ callTotal ? `共 ${callTotal} 次调用` : '暂无调用记录' }}
-            </div>
+        <VCard variant="soft" :body-class="['!p-3']">
+          <div class=":uno: flex items-center gap-3">
             <div
-              v-if="callTotal"
-              class=":uno: mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted"
+              class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
             >
-              <div
-                class=":uno: h-full rounded-full bg-success"
-                :style="{ width: `${successRateValue}%` }"
-              />
+              <ToolIcon class=":uno: h-5 w-5" />
+            </div>
+            <div class=":uno: min-w-0 flex-1">
+              <div class=":uno: text-xs text-foreground-muted">已注册工具</div>
+              <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
+                {{ tools ? toolStats.total : '0' }}
+              </div>
+              <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
+                只读 {{ toolStats.readOnly }} · 写入 {{ toolStats.write }} · 破坏性
+                {{ toolStats.destructive }}
+              </div>
+              <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                <div
+                  class=":uno: bg-foreground-subtle"
+                  :style="{ width: toolSegmentWidth(toolStats.readOnly) }"
+                />
+                <div
+                  class=":uno: bg-primary"
+                  :style="{ width: toolSegmentWidth(toolStats.write) }"
+                />
+                <div
+                  class=":uno: bg-danger"
+                  :style="{ width: toolSegmentWidth(toolStats.destructive) }"
+                />
+              </div>
             </div>
           </div>
-        </div>
+        </VCard>
+
+        <VCard variant="soft" :body-class="['!p-3']">
+          <div class=":uno: flex items-center gap-3">
+            <div
+              class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
+            >
+              <FlashIcon class=":uno: h-5 w-5" />
+            </div>
+            <div class=":uno: min-w-0 flex-1">
+              <div class=":uno: text-xs text-foreground-muted">最近调用</div>
+              <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
+                {{ recentTotal ? callTotal : '0' }}
+              </div>
+              <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
+                成功 {{ callSuccess }} 次
+              </div>
+              <div
+                v-if="callTotal"
+                class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted"
+              >
+                <div class=":uno: bg-success" :style="{ width: callSegmentWidth(callSuccess) }" />
+                <div
+                  class=":uno: bg-danger"
+                  :style="{ width: callSegmentWidth(callTotal - callSuccess) }"
+                />
+              </div>
+            </div>
+          </div>
+        </VCard>
+
+        <VCard variant="soft" :body-class="['!p-3']">
+          <div class=":uno: flex items-center gap-3">
+            <div
+              class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
+            >
+              <CheckCircleIcon class=":uno: h-5 w-5" />
+            </div>
+            <div class=":uno: min-w-0 flex-1">
+              <div class=":uno: text-xs text-foreground-muted">调用成功率</div>
+              <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
+                {{ successRate }}
+              </div>
+              <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
+                {{ callTotal ? `共 ${callTotal} 次调用` : '暂无调用记录' }}
+              </div>
+              <div
+                v-if="callTotal"
+                class=":uno: mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted"
+              >
+                <div
+                  class=":uno: h-full rounded-full bg-success"
+                  :style="{ width: `${successRateValue}%` }"
+                />
+              </div>
+            </div>
+          </div>
+        </VCard>
       </div>
     </div>
   </VCard>

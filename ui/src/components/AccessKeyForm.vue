@@ -136,7 +136,7 @@ defineExpose({
     />
     <VAlert
       v-if="allowAllTools"
-      type="warning"
+      color="warning"
       title="此密钥将自动获得当前及未来新增的全部工具权限"
       description="包括第三方插件提供的工具，以及可能修改或删除数据的高风险工具。新增工具不会再次请求确认，请仅用于完全可信的客户端，并建议同时限制访问 IP 和过期时间。"
       :closable="false"

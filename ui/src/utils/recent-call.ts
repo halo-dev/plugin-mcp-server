@@ -1,5 +1,5 @@
 import { McpRecentCallOutcomeEnum, McpRecentCallSourceTypeEnum } from '@/api'
-import type { TagTheme } from '@halo-dev/components'
+import type { TagColor } from '@halo-dev/components'
 
 export const outcomeLabels: Record<McpRecentCallOutcomeEnum, string> = {
   [McpRecentCallOutcomeEnum.Success]: '成功',
@@ -9,12 +9,12 @@ export const outcomeLabels: Record<McpRecentCallOutcomeEnum, string> = {
   [McpRecentCallOutcomeEnum.Cancelled]: '已取消',
 }
 
-export const outcomeTagTheme: Record<McpRecentCallOutcomeEnum, TagTheme> = {
-  [McpRecentCallOutcomeEnum.Success]: 'default',
+export const outcomeTagColor: Record<McpRecentCallOutcomeEnum, TagColor> = {
+  [McpRecentCallOutcomeEnum.Success]: 'neutral',
   [McpRecentCallOutcomeEnum.ToolError]: 'danger',
   [McpRecentCallOutcomeEnum.ProtocolError]: 'danger',
   [McpRecentCallOutcomeEnum.InternalError]: 'danger',
-  [McpRecentCallOutcomeEnum.Cancelled]: 'secondary',
+  [McpRecentCallOutcomeEnum.Cancelled]: 'neutral',
 }
 
 export const sourceLabels: Record<McpRecentCallSourceTypeEnum, string> = {
@@ -23,10 +23,10 @@ export const sourceLabels: Record<McpRecentCallSourceTypeEnum, string> = {
   [McpRecentCallSourceTypeEnum.Unknown]: '未知',
 }
 
-export const sourceTagTheme: Record<McpRecentCallSourceTypeEnum, TagTheme> = {
-  [McpRecentCallSourceTypeEnum.BuiltIn]: 'default',
+export const sourceTagColor: Record<McpRecentCallSourceTypeEnum, TagColor> = {
+  [McpRecentCallSourceTypeEnum.BuiltIn]: 'neutral',
   [McpRecentCallSourceTypeEnum.Plugin]: 'primary',
-  [McpRecentCallSourceTypeEnum.Unknown]: 'secondary',
+  [McpRecentCallSourceTypeEnum.Unknown]: 'neutral',
 }
 
 export function formatDuration(millis: number): string {
