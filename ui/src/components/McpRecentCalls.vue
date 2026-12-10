@@ -120,11 +120,9 @@ function toolDisplayName(name: string) {
 <template>
   <VCard :body-class="['!p-0']" title="最近调用">
     <template #actions>
-      <div class=":uno: px-4">
-        <VButton size="sm" :loading="isFetching" :disabled="isFetching" @click="handleRefresh">
-          刷新
-        </VButton>
-      </div>
+      <VButton size="sm" :loading="isFetching" :disabled="isFetching" @click="handleRefresh">
+        刷新
+      </VButton>
     </template>
 
     <div class=":uno: flex flex-col gap-4 p-4">
