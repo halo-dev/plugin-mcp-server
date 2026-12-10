@@ -87,104 +87,103 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
       </VAlert>
 
       <div class=":uno: grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-gray-50 p-3">
+        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
           <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500"
+            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
           >
             <KeyIcon class=":uno: h-5 w-5" />
           </div>
           <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-gray-500">访问密钥</div>
-            <div class=":uno: mt-0.5 text-xl text-gray-900 font-semibold leading-6">
+            <div class=":uno: text-xs text-foreground-muted">访问密钥</div>
+            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
               {{ keys?.length ?? '0' }}
             </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-gray-500">
+            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
               {{ enabledKeyCount }} 个已启用
             </div>
-            <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-gray-100">
-              <div class=":uno: bg-emerald-400" :style="{ width: enabledKeyWidth }" />
-              <div class=":uno: flex-1 bg-gray-200" />
+            <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted">
+              <div class=":uno: bg-success" :style="{ width: enabledKeyWidth }" />
+              <div class=":uno: flex-1 bg-border" />
             </div>
           </div>
         </div>
 
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-gray-50 p-3">
+        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
           <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500"
+            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
           >
             <ToolIcon class=":uno: h-5 w-5" />
           </div>
           <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-gray-500">已注册工具</div>
-            <div class=":uno: mt-0.5 text-xl text-gray-900 font-semibold leading-6">
+            <div class=":uno: text-xs text-foreground-muted">已注册工具</div>
+            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
               {{ tools ? toolStats.total : '0' }}
             </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-gray-500">
+            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
               只读 {{ toolStats.readOnly }} · 写入 {{ toolStats.write }} · 破坏性
               {{ toolStats.destructive }}
             </div>
-            <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-gray-100">
+            <div class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted">
               <div
-                class=":uno: bg-gray-300"
+                class=":uno: bg-foreground-subtle"
                 :style="{ width: toolSegmentWidth(toolStats.readOnly) }"
               />
+              <div class=":uno: bg-primary" :style="{ width: toolSegmentWidth(toolStats.write) }" />
               <div
-                class=":uno: bg-blue-400"
-                :style="{ width: toolSegmentWidth(toolStats.write) }"
-              />
-              <div
-                class=":uno: bg-red-400"
+                class=":uno: bg-danger"
                 :style="{ width: toolSegmentWidth(toolStats.destructive) }"
               />
             </div>
           </div>
         </div>
 
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-gray-50 p-3">
+        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
           <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500"
+            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
           >
             <FlashIcon class=":uno: h-5 w-5" />
           </div>
           <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-gray-500">最近调用</div>
-            <div class=":uno: mt-0.5 text-xl text-gray-900 font-semibold leading-6">
+            <div class=":uno: text-xs text-foreground-muted">最近调用</div>
+            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
               {{ recentTotal ? callTotal : '0' }}
             </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-gray-500">成功 {{ callSuccess }} 次</div>
+            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
+              成功 {{ callSuccess }} 次
+            </div>
             <div
               v-if="callTotal"
-              class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-gray-100"
+              class=":uno: mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-muted"
             >
-              <div class=":uno: bg-emerald-400" :style="{ width: callSegmentWidth(callSuccess) }" />
+              <div class=":uno: bg-success" :style="{ width: callSegmentWidth(callSuccess) }" />
               <div
-                class=":uno: bg-red-400"
+                class=":uno: bg-danger"
                 :style="{ width: callSegmentWidth(callTotal - callSuccess) }"
               />
             </div>
           </div>
         </div>
 
-        <div class=":uno: flex items-center gap-3 rounded-lg bg-gray-50 p-3">
+        <div class=":uno: flex items-center gap-3 rounded-lg bg-surface-subtle p-3">
           <div
-            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500"
+            class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
           >
             <CheckCircleIcon class=":uno: h-5 w-5" />
           </div>
           <div class=":uno: min-w-0 flex-1">
-            <div class=":uno: text-xs text-gray-500">调用成功率</div>
-            <div class=":uno: mt-0.5 text-xl text-gray-900 font-semibold leading-6">
+            <div class=":uno: text-xs text-foreground-muted">调用成功率</div>
+            <div class=":uno: mt-0.5 text-xl text-foreground font-semibold leading-6">
               {{ successRate }}
             </div>
-            <div class=":uno: mt-0.5 truncate text-xs text-gray-500">
+            <div class=":uno: mt-0.5 truncate text-xs text-foreground-muted">
               {{ callTotal ? `共 ${callTotal} 次调用` : '暂无调用记录' }}
             </div>
             <div
               v-if="callTotal"
-              class=":uno: mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100"
+              class=":uno: mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted"
             >
               <div
-                class=":uno: h-full rounded-full bg-emerald-500"
+                class=":uno: h-full rounded-full bg-success"
                 :style="{ width: `${successRateValue}%` }"
               />
             </div>
