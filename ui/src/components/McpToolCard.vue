@@ -61,7 +61,7 @@ function handleClick() {
             tool.name
           }}</code>
         </div>
-        <VTag v-if="tool.destructive" theme="danger">破坏性</VTag>
+        <VTag v-if="tool.destructive" color="danger">破坏性</VTag>
         <VTag v-else-if="tool.readOnly">只读</VTag>
         <VTag v-else>写入</VTag>
       </div>

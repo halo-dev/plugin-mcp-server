@@ -65,7 +65,7 @@ function handleModalClose() {
     <template #footer>
       <VSpace>
         <VButton
-          type="secondary"
+          color="neutral"
           :loading="submitting"
           :disabled="submitting"
           @click="form?.submit()"

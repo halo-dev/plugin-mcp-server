@@ -10,11 +10,12 @@ import { useTools } from '@/composables/useTools'
 import {
   formatDuration,
   outcomeLabels,
-  outcomeTagTheme,
+  outcomeTagColor,
   sourceLabels,
-  sourceTagTheme,
+  sourceTagColor,
 } from '@/utils/recent-call'
 import {
+  type FilterDropdownValue,
   VAlert,
   VButton,
   VCard,
@@ -22,6 +23,7 @@ import {
   VEntity,
   VEntityContainer,
   VEntityField,
+  VFilterDropdown,
   VLoading,
   VPagination,
   VTag,
@@ -33,9 +35,13 @@ const { data: keys } = useAccessKeys()
 const { data: tools } = useTools()
 
 const page = ref(1)
-const keyId = ref('')
-const toolName = ref('')
-const outcome = ref('')
+const keyId = ref<FilterDropdownValue | undefined>('')
+const toolName = ref<FilterDropdownValue | undefined>('')
+const outcome = ref<FilterDropdownValue | undefined>('')
+
+function filterValue(value: FilterDropdownValue | undefined) {
+  return typeof value === 'string' ? value || undefined : undefined
+}
 
 watch([keyId, toolName, outcome], () => {
   page.value = 1
@@ -44,9 +50,9 @@ watch([keyId, toolName, outcome], () => {
 const query = computed(() => ({
   page: page.value,
   size: 20,
-  keyId: keyId.value || undefined,
-  toolName: toolName.value || undefined,
-  outcome: (outcome.value || undefined) as ListMcpRecentCallsOutcomeEnum | undefined,
+  keyId: filterValue(keyId.value),
+  toolName: filterValue(toolName.value),
+  outcome: filterValue(outcome.value) as ListMcpRecentCallsOutcomeEnum | undefined,
 }))
 
 const { data, isLoading, isError, error, refetch, isFetching } = useRecentCalls(query)
@@ -122,16 +128,16 @@ function toolDisplayName(name: string) {
     </template>
 
     <div class=":uno: flex flex-col gap-4 p-4">
-      <VAlert title="数据说明" type="info" :closable="false">
+      <VAlert title="数据说明" color="info" :closable="false">
         <template #description>
           仅保留当前实例最近 500 条调用记录。Halo 或插件重启/重载后记录会清空。
         </template>
       </VAlert>
 
       <div class=":uno: flex flex-wrap items-center gap-3">
-        <FilterDropdown v-model="keyId" label="密钥" :items="keyFilterOptions"></FilterDropdown>
-        <FilterDropdown v-model="toolName" label="工具" :items="toolFilterOptions"></FilterDropdown>
-        <FilterDropdown v-model="outcome" label="结果" :items="outcomeOptions"></FilterDropdown>
+        <VFilterDropdown v-model="keyId" label="密钥" :options="keyFilterOptions" />
+        <VFilterDropdown v-model="toolName" label="工具" :options="toolFilterOptions" />
+        <VFilterDropdown v-model="outcome" label="结果" :options="outcomeOptions" />
       </div>
     </div>
 
@@ -164,14 +170,14 @@ function toolDisplayName(name: string) {
             <VEntityField :description="formatDuration(call.durationMillis)"></VEntityField>
             <VEntityField>
               <template #description>
-                <VTag :theme="sourceTagTheme[call.sourceType]">
+                <VTag :color="sourceTagColor[call.sourceType]">
                   {{ sourceLabels[call.sourceType] }}
                 </VTag>
               </template>
             </VEntityField>
             <VEntityField>
               <template #description>
-                <VTag :theme="outcomeTagTheme[call.outcome]">
+                <VTag :color="outcomeTagColor[call.outcome]">
                   {{ outcomeLabels[call.outcome] }}
                 </VTag>
               </template>
