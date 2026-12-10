@@ -21,7 +21,14 @@ const { copy, copied } = useClipboard({
 </script>
 
 <template>
-  <VModal ref="modal" title="保存 MCP 密钥" :width="640" mount-to-body @close="emit('close')">
+  <VModal
+    ref="modal"
+    title="保存 MCP 密钥"
+    :width="640"
+    :centered="false"
+    mount-to-body
+    @close="emit('close')"
+  >
     <div class=":uno: flex flex-col gap-4">
       <VAlert
         color="warning"
@@ -37,7 +44,7 @@ const { copy, copied } = useClipboard({
     </div>
     <template #footer>
       <VSpace>
-        <VButton color="neutral" @click="copy">{{ copied ? '已复制' : '复制密钥' }}</VButton>
+        <VButton color="primary" @click="copy">{{ copied ? '已复制' : '复制密钥' }}</VButton>
         <VButton @click="modal?.close()">关闭</VButton>
       </VSpace>
     </template>

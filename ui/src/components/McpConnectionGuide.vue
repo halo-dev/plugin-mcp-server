@@ -42,7 +42,7 @@ async function copy(value: string) {
 
 <template>
   <div>
-    <VSegmentedControl v-model="active" :options="guideOptions" size="sm" aria-label="MCP 客户端" />
+    <VSegmentedControl v-model="active" :options="guideOptions" size="md" aria-label="MCP 客户端" />
     <div class=":uno: relative mt-3 rounded-md bg-code p-3 text-code-foreground">
       <pre class=":uno: overflow-x-auto whitespace-pre pr-24 text-xs leading-5">{{
         current.content

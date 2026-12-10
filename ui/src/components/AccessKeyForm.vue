@@ -112,7 +112,7 @@ defineExpose({
     />
     <FormKit
       v-model="expiresAt"
-      type="datetime-local"
+      type="datetimepicker"
       name="expiresAt"
       label="过期时间"
       help="留空表示永不过期"
