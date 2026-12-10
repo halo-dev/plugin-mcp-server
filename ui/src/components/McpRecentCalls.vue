@@ -136,7 +136,10 @@ function toolDisplayName(name: string) {
     </div>
 
     <VLoading v-if="isLoading" />
-    <div v-else-if="isError && !data?.items.length" class=":uno: px-4 py-3 text-sm text-red-600">
+    <div
+      v-else-if="isError && !data?.items.length"
+      class=":uno: px-4 py-3 text-sm text-danger-strong"
+    >
       加载失败：{{ error?.message || '无法获取最近调用，请稍后重试。' }}
     </div>
     <VEmpty
@@ -177,7 +180,7 @@ function toolDisplayName(name: string) {
         </VEntity>
       </VEntityContainer>
 
-      <div v-if="isError" class=":uno: border-t border-gray-100 px-4 py-2 text-xs text-red-600">
+      <div v-if="isError" class=":uno: border-t border-border px-4 py-2 text-xs text-danger-strong">
         加载失败：{{ error?.message || '无法获取最近调用，请稍后重试。' }}
       </div>
     </template>

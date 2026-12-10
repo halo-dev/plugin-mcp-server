@@ -14,11 +14,11 @@ const formattedSchema = computed(() =>
 
 <template>
   <section>
-    <h3 class=":uno: mb-2 text-sm text-gray-700 font-medium">{{ title }}</h3>
+    <h3 class=":uno: mb-2 text-sm text-foreground-secondary font-medium">{{ title }}</h3>
     <div v-if="formattedSchema" class="w-full rounded-md overflow-hidden">
       <VCodemirror :model-value="formattedSchema" language="json" class="w-full" />
     </div>
-    <p v-else class=":uno: rounded-md bg-gray-50 px-4 py-3 text-sm text-gray-500">
+    <p v-else class=":uno: rounded-md bg-surface-subtle px-4 py-3 text-sm text-foreground-muted">
       {{ emptyMessage }}
     </p>
   </section>

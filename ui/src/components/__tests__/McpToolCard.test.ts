@@ -48,6 +48,6 @@ describe('McpToolCard', () => {
     await wrapper.setProps({ modelValue: true })
 
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([true])
-    expect(wrapper.get('label').classes()).toContain('border-[rgb(var(--colors-primary))]')
+    expect(wrapper.get('label').classes()).toContain('border-primary')
   })
 })
