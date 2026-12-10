@@ -142,19 +142,19 @@ defineExpose({
       :closable="false"
     />
 
-    <div v-if="!allowAllTools" class=":uno: mt-5 border-t border-gray-100 pt-5">
+    <div v-if="!allowAllTools" class=":uno: mt-5 border-t border-border pt-5">
       <div class=":uno: mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class=":uno: flex items-center gap-2 text-sm text-gray-900 font-medium">
+          <div class=":uno: flex items-center gap-2 text-sm text-foreground font-medium">
             <span>可用工具</span>
-            <span class=":uno: text-xs text-gray-500 font-normal">
+            <span class=":uno: text-xs text-foreground-muted font-normal">
               已选 {{ selectedCount }}/{{ tools.length }}
             </span>
           </div>
-          <div class=":uno: mt-1 text-xs text-gray-500">
+          <div class=":uno: mt-1 text-xs text-foreground-muted">
             新增工具不会自动授予现有密钥；「内容管理」预设不含破坏性工具。
           </div>
-          <div v-if="unavailableAllowedTools.length" class=":uno: mt-2 text-xs text-amber-600">
+          <div v-if="unavailableAllowedTools.length" class=":uno: mt-2 text-xs text-warning-strong">
             <div class=":uno: mb-1">暂不可用的既有工具授权默认保留，可单独移除：</div>
             <div
               v-for="name in unavailableAllowedTools"
@@ -182,17 +182,19 @@ defineExpose({
 
       <div class=":uno: flex flex-col gap-6">
         <section v-for="group in groups" :key="group.source.pluginName">
-          <div class=":uno: mb-3 flex items-center gap-2 text-sm text-gray-900 font-medium">
+          <div class=":uno: mb-3 flex items-center gap-2 text-sm text-foreground font-medium">
             <span>{{ group.source.displayName }}</span>
             <VTag>{{ group.source.type === 'BUILT_IN' ? '内置' : '插件' }}</VTag>
           </div>
           <div class=":uno: flex flex-col gap-4">
             <div v-for="category in group.categories" :key="category.category">
-              <div class=":uno: mb-3 flex items-center gap-2 text-xs text-gray-500 font-medium">
+              <div
+                class=":uno: mb-3 flex items-center gap-2 text-xs text-foreground-muted font-medium"
+              >
                 <label class=":uno: flex cursor-pointer items-center gap-1.5">
                   <input
                     type="checkbox"
-                    class=":uno: h-3.5 w-3.5 accent-[rgb(var(--colors-primary))]"
+                    class=":uno: h-3.5 w-3.5 accent-primary"
                     :checked="isCategoryFullySelected(category)"
                     :indeterminate.prop="isCategoryPartiallySelected(category)"
                     :aria-label="`选择${category.label}分组全部工具`"

@@ -153,7 +153,7 @@ function handleDelete() {
       </VEntityField>
       <VEntityField v-if="mcpAccessKey.expiresAt">
         <template #description>
-          <span class="text-xs text-gray-500" :class="{ '!text-red-600': expired }">
+          <span class="text-xs text-foreground-muted" :class="{ '!text-danger-strong': expired }">
             {{ expired ? '已过期' : '到期' }}：{{ utils.date.format(mcpAccessKey.expiresAt) }}
           </span>
         </template>

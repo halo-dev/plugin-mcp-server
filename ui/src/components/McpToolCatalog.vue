@@ -15,25 +15,27 @@ const selectedTool = shallowRef<McpTool>()
 
 <template>
   <VCard v-if="groups.length" title="已注册工具">
-    <div class=":uno: flex flex-col divide-y divide-gray-100">
+    <div class=":uno: flex flex-col divide-y divide-border">
       <section
         v-for="group in groups"
         :key="group.source.pluginName"
         class=":uno: py-4 first:pt-0 last:pb-0"
       >
         <div class=":uno: mb-3 flex flex-wrap items-center gap-2">
-          <span class=":uno: text-sm text-gray-900 font-medium">{{
+          <span class=":uno: text-sm text-foreground font-medium">{{
             group.source.displayName
           }}</span>
           <VTag>{{ group.source.type === 'BUILT_IN' ? '内置' : '插件' }}</VTag>
-          <span v-if="group.source.version" class=":uno: text-xs text-gray-500">
+          <span v-if="group.source.version" class=":uno: text-xs text-foreground-muted">
             v{{ group.source.version }}
           </span>
-          <span class=":uno: text-xs text-gray-500">{{ group.toolCount }} 个工具</span>
+          <span class=":uno: text-xs text-foreground-muted">{{ group.toolCount }} 个工具</span>
         </div>
         <div class=":uno: flex flex-col gap-4">
           <div v-for="category in group.categories" :key="category.category">
-            <div class=":uno: mb-2 flex items-center gap-2 text-xs text-gray-500 font-medium">
+            <div
+              class=":uno: mb-2 flex items-center gap-2 text-xs text-foreground-muted font-medium"
+            >
               <span>{{ category.label }}</span>
               <span>{{ category.tools.length }}</span>
             </div>
