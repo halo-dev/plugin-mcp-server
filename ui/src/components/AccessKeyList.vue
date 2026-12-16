@@ -11,7 +11,7 @@ const creationModalVisible = shallowRef(false)
 </script>
 
 <template>
-  <VCard :body-class="['!p-0']" title="MCP 密钥">
+  <VCard flush title="MCP 密钥">
     <template #actions>
       <VButton color="neutral" size="sm" @click="creationModalVisible = true">新建</VButton>
     </template>

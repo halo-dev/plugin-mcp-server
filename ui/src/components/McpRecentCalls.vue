@@ -118,7 +118,7 @@ function toolDisplayName(name: string) {
 </script>
 
 <template>
-  <VCard :body-class="['!p-0']" title="最近调用">
+  <VCard flush title="最近调用">
     <template #actions>
       <VButton size="sm" :loading="isFetching" :disabled="isFetching" @click="handleRefresh">
         刷新

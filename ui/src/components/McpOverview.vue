@@ -87,7 +87,7 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
       </VAlert>
 
       <div class=":uno: grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <VCard variant="soft" :body-class="['!p-3']">
+        <VCard variant="soft" :body-style="{ padding: 'calc(var(--spacing) * 3)' }">
           <div class=":uno: flex items-center gap-3">
             <div
               class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
@@ -110,7 +110,7 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
           </div>
         </VCard>
 
-        <VCard variant="soft" :body-class="['!p-3']">
+        <VCard variant="soft" :body-style="{ padding: 'calc(var(--spacing) * 3)' }">
           <div class=":uno: flex items-center gap-3">
             <div
               class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
@@ -144,7 +144,7 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
           </div>
         </VCard>
 
-        <VCard variant="soft" :body-class="['!p-3']">
+        <VCard variant="soft" :body-style="{ padding: 'calc(var(--spacing) * 3)' }">
           <div class=":uno: flex items-center gap-3">
             <div
               class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
@@ -173,7 +173,7 @@ const successRate = computed(() => (callTotal.value ? `${successRateValue.value}
           </div>
         </VCard>
 
-        <VCard variant="soft" :body-class="['!p-3']">
+        <VCard variant="soft" :body-style="{ padding: 'calc(var(--spacing) * 3)' }">
           <div class=":uno: flex items-center gap-3">
             <div
               class=":uno: flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground-muted"
