@@ -135,14 +135,14 @@ function mountComponent() {
     template: '<div><button @click="$emit(\'update:page\', 2)">Next</button></div>',
   })
   const tagStub = defineComponent({
-    props: ['theme'],
+    props: ['color'],
     template: '<span class="v-tag"><slot /></span>',
   })
   const filterDropdownStub = defineComponent({
-    props: ['modelValue', 'label', 'items'],
+    props: ['modelValue', 'label', 'options'],
     emits: ['update:modelValue'],
     template:
-      '<select :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in items" :key="item.value" :value="item.value">{{ item.label }}</option></select>',
+      '<select :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in options" :key="item.value" :value="item.value">{{ item.label }}</option></select>',
   })
 
   return mount(McpRecentCalls, {
@@ -169,6 +169,7 @@ function mountComponent() {
         Tag: tagStub,
         VTag: tagStub,
         FilterDropdown: filterDropdownStub,
+        VFilterDropdown: filterDropdownStub,
       },
       directives: {
         tooltip: () => {},

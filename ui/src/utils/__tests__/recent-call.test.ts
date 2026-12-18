@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   formatDuration,
   outcomeLabels,
-  outcomeTagTheme,
+  outcomeTagColor,
   sourceLabels,
-  sourceTagTheme,
+  sourceTagColor,
 } from '../recent-call'
 
 describe('recent-call utils', () => {
@@ -17,10 +17,10 @@ describe('recent-call utils', () => {
     expect(outcomeLabels[McpRecentCallOutcomeEnum.Cancelled]).toBe('已取消')
   })
 
-  it('assigns tag themes for outcomes', () => {
-    expect(outcomeTagTheme[McpRecentCallOutcomeEnum.Success]).toBe('default')
-    expect(outcomeTagTheme[McpRecentCallOutcomeEnum.ToolError]).toBe('danger')
-    expect(outcomeTagTheme[McpRecentCallOutcomeEnum.Cancelled]).toBe('secondary')
+  it('assigns tag colors for outcomes', () => {
+    expect(outcomeTagColor[McpRecentCallOutcomeEnum.Success]).toBe('neutral')
+    expect(outcomeTagColor[McpRecentCallOutcomeEnum.ToolError]).toBe('danger')
+    expect(outcomeTagColor[McpRecentCallOutcomeEnum.Cancelled]).toBe('neutral')
   })
 
   it('maps sources to Chinese labels', () => {
@@ -29,10 +29,10 @@ describe('recent-call utils', () => {
     expect(sourceLabels[McpRecentCallSourceTypeEnum.Unknown]).toBe('未知')
   })
 
-  it('assigns tag themes for sources', () => {
-    expect(sourceTagTheme[McpRecentCallSourceTypeEnum.BuiltIn]).toBe('default')
-    expect(sourceTagTheme[McpRecentCallSourceTypeEnum.Plugin]).toBe('primary')
-    expect(sourceTagTheme[McpRecentCallSourceTypeEnum.Unknown]).toBe('secondary')
+  it('assigns tag colors for sources', () => {
+    expect(sourceTagColor[McpRecentCallSourceTypeEnum.BuiltIn]).toBe('neutral')
+    expect(sourceTagColor[McpRecentCallSourceTypeEnum.Plugin]).toBe('primary')
+    expect(sourceTagColor[McpRecentCallSourceTypeEnum.Unknown]).toBe('neutral')
   })
 
   it('formats duration in milliseconds or seconds', () => {

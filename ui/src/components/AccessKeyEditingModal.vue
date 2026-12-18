@@ -45,7 +45,7 @@ const { mutate, isLoading: submitting } = useMutation({
     <VLoading v-if="isLoading" />
     <VAlert
       v-else-if="isError"
-      type="error"
+      color="danger"
       title="工具目录加载失败"
       description="无法安全编辑密钥权限，请重试。"
       :closable="false"
@@ -64,7 +64,7 @@ const { mutate, isLoading: submitting } = useMutation({
     <template #footer>
       <VSpace>
         <VButton
-          type="secondary"
+          color="neutral"
           :loading="submitting"
           :disabled="submitting || isLoading || isError"
           @click="form?.submit()"
