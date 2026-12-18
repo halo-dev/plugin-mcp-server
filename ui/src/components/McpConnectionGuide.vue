@@ -30,7 +30,7 @@ async function copy(value: string) {
 
 <template>
   <div>
-    <div class=":uno: inline-flex flex-wrap gap-1 rounded-lg border border-gray-200 p-1">
+    <div class=":uno: inline-flex flex-wrap gap-1 rounded-lg border border-border p-1">
       <button
         v-for="guide in guides"
         :key="guide.id"
@@ -43,7 +43,7 @@ async function copy(value: string) {
         {{ guide.label }}
       </button>
     </div>
-    <div class=":uno: relative mt-3 rounded-md bg-gray-900 p-3 text-gray-100">
+    <div class=":uno: relative mt-3 rounded-md bg-code p-3 text-code-foreground">
       <pre class=":uno: overflow-x-auto whitespace-pre pr-24 text-xs leading-5">{{
         current.content
       }}</pre>
@@ -51,20 +51,20 @@ async function copy(value: string) {
         <a
           v-if="current.installUrl"
           :href="current.installUrl"
-          class=":uno: inline-flex items-center rounded-md bg-white px-2 py-1 text-xs text-gray-900 font-medium hover:bg-gray-200"
+          class=":uno: inline-flex items-center rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground font-medium hover:bg-primary-hover"
         >
           安装
         </a>
         <button
           type="button"
-          class=":uno: inline-flex items-center rounded-md bg-white px-2 py-1 text-xs text-gray-900 font-medium hover:bg-gray-200"
+          class=":uno: inline-flex items-center rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground font-medium hover:bg-primary-hover"
           @click="copy(current.content)"
         >
           复制
         </button>
       </div>
     </div>
-    <p class=":uno: mt-2 text-xs text-gray-400">
+    <p class=":uno: mt-2 text-xs text-foreground-subtle">
       配置不包含密钥本身：Claude Code、Codex、Cursor 从环境变量 HALO_MCP_TOKEN 读取密钥，VS Code
       首次启动时会提示输入并安全保存。
     </p>
@@ -79,14 +79,14 @@ async function copy(value: string) {
   border-radius: 0.375rem;
   padding: 0.375rem 0.75rem;
   font-size: 0.875rem;
-  color: #4b5563;
+  color: var(--ui-color-foreground-secondary);
 }
 .tab:hover {
-  background-color: #f3f4f6;
+  background-color: var(--ui-color-surface-hover);
 }
 .tab-active,
 .tab-active:hover {
-  background-color: #111827;
-  color: #ffffff;
+  background-color: var(--ui-color-primary);
+  color: var(--ui-color-primary-foreground);
 }
 </style>
