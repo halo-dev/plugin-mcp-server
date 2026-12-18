@@ -15,7 +15,7 @@ Halo 的 [Model Context Protocol（MCP）](https://modelcontextprotocol.io/) 服
 
 ## 使用要求
 
-- Halo 2.26.0 或更高版本
+- Halo 2.28.0-beta.2 或更高版本
 - 生产环境使用 HTTPS
 - 支持 Streamable HTTP 和自定义 Bearer Token 的 MCP 客户端
 
