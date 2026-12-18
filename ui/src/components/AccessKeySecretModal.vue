@@ -44,7 +44,7 @@ const { copy, copied } = useClipboard({
     </div>
     <template #footer>
       <VSpace>
-        <VButton color="primary" @click="copy">{{ copied ? '已复制' : '复制密钥' }}</VButton>
+        <VButton color="primary" @click="copy()">{{ copied ? '已复制' : '复制密钥' }}</VButton>
         <VButton @click="modal?.close()">关闭</VButton>
       </VSpace>
     </template>
