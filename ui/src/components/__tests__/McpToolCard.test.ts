@@ -22,32 +22,56 @@ const tool: McpTool = {
 }
 
 const TagStub = defineComponent({
-  template: '<span><slot /></span>',
+  props: ['color'],
+  template: '<span class="v-tag" :data-color="color"><slot /></span>',
 })
 
+function mountTool(overrides: Partial<McpTool> = {}) {
+  return mount(McpToolCard, {
+    props: { tool: { ...tool, ...overrides } },
+    global: { stubs: { VTag: TagStub, Tag: TagStub } },
+  })
+}
+
 describe('McpToolCard', () => {
-  it('emits activate from the catalog variant', async () => {
-    const wrapper = mount(McpToolCard, {
-      props: { tool },
-      global: { stubs: { VTag: TagStub } },
-    })
+  it('renders a compact row and emits activate on click', async () => {
+    const wrapper = mountTool()
+
+    expect(wrapper.get('button').attributes('aria-label')).toBe('查看 查询文章 的详情')
+    expect(wrapper.text()).toContain('查询文章')
+    expect(wrapper.text()).toContain('halo_list_posts')
+    expect(wrapper.text()).toContain('分页查询文章。')
+    expect(wrapper.find('[title="分页查询文章。"]').exists()).toBe(true)
+    expect(wrapper.get('.v-tag').text()).toBe('只读')
+    expect(wrapper.get('.v-tag').attributes('data-color')).toBe('neutral')
 
     await wrapper.get('button').trigger('click')
 
     expect(wrapper.emitted('activate')).toHaveLength(1)
-    expect(wrapper.find('input').exists()).toBe(false)
   })
 
-  it('renders a checkbox and selected border in the selectable variant', async () => {
-    const wrapper = mount(McpToolCard, {
-      props: { tool, selectable: true, modelValue: false },
-      global: { stubs: { VTag: TagStub } },
+  it('shows behavior colors and an extra plugin tag for plugin tools', () => {
+    const wrapper = mountTool({
+      readOnly: false,
+      destructive: true,
+      title: '',
+      source: {
+        type: 'PLUGIN',
+        pluginName: 'PluginDemo',
+        displayName: 'Demo',
+      },
     })
 
-    await wrapper.get('input[type="checkbox"]').setValue(true)
-    await wrapper.setProps({ modelValue: true })
+    expect(wrapper.get('button').attributes('aria-label')).toBe('查看 halo_list_posts 的详情')
+    const tags = wrapper.findAll('.v-tag')
+    expect(tags.map((tag) => tag.text())).toEqual(['插件', '破坏性'])
+    expect(tags.map((tag) => tag.attributes('data-color'))).toEqual(['primary', 'danger'])
+  })
 
-    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([true])
-    expect(wrapper.get('label').classes()).toContain('border-primary')
+  it('uses the info color for write tools', () => {
+    const wrapper = mountTool({ readOnly: false, destructive: false })
+
+    expect(wrapper.get('.v-tag').text()).toBe('写入')
+    expect(wrapper.get('.v-tag').attributes('data-color')).toBe('info')
   })
 })

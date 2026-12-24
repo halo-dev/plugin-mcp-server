@@ -1,8 +1,27 @@
 import type { McpTool } from '@/api'
 import { describe, expect, it } from 'vitest'
-import { groupTools } from '../tool'
+import {
+  ALL_TOOLS,
+  filterTools,
+  groupTools,
+  groupToolsByCategory,
+  isAllToolsAllowed,
+  summarizeAllowedTools,
+  toolBehavior,
+  toolBehaviorDescriptions,
+  toolBehaviorLabels,
+  toolBehaviorTagColors,
+  toolCategorySummaries,
+  toolStats,
+  toolsForPreset,
+} from '../tool'
 
-function tool(name: string, category: string, pluginName = 'PluginMcpServer'): McpTool {
+function tool(
+  name: string,
+  category: string,
+  pluginName = 'PluginMcpServer',
+  overrides: Partial<McpTool> = {},
+): McpTool {
   return {
     name,
     category,
@@ -15,6 +34,9 @@ function tool(name: string, category: string, pluginName = 'PluginMcpServer'): M
       displayName: pluginName,
       type: pluginName === 'PluginMcpServer' ? 'BUILT_IN' : 'PLUGIN',
     },
+    title: name,
+    description: `${name} description`,
+    ...overrides,
   }
 }
 
@@ -88,5 +110,180 @@ describe('groupTools', () => {
       toolCount: 1,
       categories: [{ category: 'PLUGIN', label: '插件工具' }],
     })
+  })
+})
+
+describe('tool behavior helpers', () => {
+  it('classifies behavior with destructive taking precedence', () => {
+    expect(toolBehavior(tool('a', 'POST', 'PluginMcpServer', { readOnly: true }))).toBe('readOnly')
+    expect(
+      toolBehavior(tool('b', 'POST', 'PluginMcpServer', { readOnly: false, destructive: false })),
+    ).toBe('write')
+    expect(
+      toolBehavior(tool('c', 'POST', 'PluginMcpServer', { readOnly: true, destructive: true })),
+    ).toBe('destructive')
+    expect(toolBehaviorLabels).toEqual({
+      readOnly: '只读',
+      write: '写入',
+      destructive: '破坏性',
+    })
+    expect(toolBehaviorTagColors).toEqual({
+      readOnly: 'neutral',
+      write: 'info',
+      destructive: 'danger',
+    })
+    expect(toolBehaviorDescriptions.readOnly).toContain('不修改')
+    expect(toolBehaviorDescriptions.write).toContain('创建或恢复')
+    expect(toolBehaviorDescriptions.destructive).toContain('删除')
+  })
+
+  it('counts tools per behavior', () => {
+    const stats = toolStats([
+      tool('read', 'POST'),
+      tool('write', 'POST', 'PluginMcpServer', { readOnly: false }),
+      tool('delete', 'POST', 'PluginMcpServer', { destructive: true, readOnly: false }),
+      tool('read-delete', 'POST', 'PluginMcpServer', { destructive: true, readOnly: true }),
+    ])
+
+    expect(stats).toEqual({ total: 4, readOnly: 1, write: 1, destructive: 2 })
+    expect(toolStats([])).toEqual({ total: 0, readOnly: 0, write: 0, destructive: 0 })
+  })
+})
+
+describe('tool catalog helpers', () => {
+  const tools = [
+    tool('halo_list_posts', 'POST', 'PluginMcpServer', { title: '查询文章' }),
+    tool('halo_create_post', 'POST', 'PluginMcpServer', {
+      title: '创建文章',
+      readOnly: false,
+      destructive: false,
+    }),
+    tool('halo_delete_post', 'POST', 'PluginMcpServer', {
+      title: '删除文章',
+      readOnly: false,
+      destructive: true,
+      description: '删除指定文章',
+    }),
+    tool('halo_list_pages', 'PAGE', 'PluginMcpServer', { title: '查询页面' }),
+    tool('PluginLinks__list_links', '友链管理', 'PluginLinks', {
+      title: '查询友链',
+      readOnly: true,
+    }),
+  ]
+
+  it('groups by display label and keeps custom plugin categories', () => {
+    const groups = groupToolsByCategory(tools)
+
+    expect(groups.map(({ label }) => label)).toEqual(['文章管理', '页面管理', '友链管理'])
+    expect(groups[0]?.tools).toHaveLength(3)
+    expect(toolCategorySummaries(tools)).toEqual([
+      { label: '文章管理', count: 3 },
+      { label: '页面管理', count: 1 },
+      { label: '友链管理', count: 1 },
+    ])
+  })
+
+  it('keeps plugin categories whose raw key matches a built-in category separate', () => {
+    const groups = groupToolsByCategory([
+      tool('halo_get_post', 'POST', 'PluginMcpServer'),
+      tool('plugin__get', 'POST', 'PluginDemo'),
+    ])
+
+    expect(groups.map(({ label }) => label)).toEqual(['文章管理', 'POST'])
+  })
+
+  it('filters by query, category, source and behavior in combination', () => {
+    expect(filterTools(tools, { query: ' 删除 ' }).map(({ name }) => name)).toEqual([
+      'halo_delete_post',
+    ])
+    expect(filterTools(tools, { query: 'halo_list' }).map(({ name }) => name)).toEqual([
+      'halo_list_posts',
+      'halo_list_pages',
+    ])
+    expect(filterTools(tools, { query: '查询友链' }).map(({ name }) => name)).toEqual([
+      'PluginLinks__list_links',
+    ])
+    expect(filterTools(tools, { category: '文章管理' }).map(({ name }) => name)).toEqual([
+      'halo_list_posts',
+      'halo_create_post',
+      'halo_delete_post',
+    ])
+    expect(filterTools(tools, { sourceType: 'PLUGIN' }).map(({ name }) => name)).toEqual([
+      'PluginLinks__list_links',
+    ])
+    expect(filterTools(tools, { behavior: 'write' }).map(({ name }) => name)).toEqual([
+      'halo_create_post',
+    ])
+    expect(
+      filterTools(tools, {
+        category: '文章管理',
+        behavior: 'readOnly',
+        sourceType: 'BUILT_IN',
+      }).map(({ name }) => name),
+    ).toEqual(['halo_list_posts'])
+    expect(filterTools(tools, { query: 'missing' })).toEqual([])
+  })
+
+  it('computes tool names for presets using the existing rules', () => {
+    const mixed = [
+      tool('builtin_read', 'POST'),
+      tool('builtin_write', 'POST', 'PluginMcpServer', { readOnly: false }),
+      tool('builtin_delete', 'POST', 'PluginMcpServer', { readOnly: false, destructive: true }),
+      tool('destructive_but_readonly', 'POST', 'PluginMcpServer', {
+        readOnly: true,
+        destructive: true,
+      }),
+      tool('plugin_read', '友链管理', 'PluginLinks'),
+      tool('plugin_write', '友链管理', 'PluginLinks', {
+        readOnly: false,
+        destructive: false,
+      }),
+    ]
+
+    expect(toolsForPreset(mixed, 'read')).toEqual([
+      'builtin_read',
+      'destructive_but_readonly',
+      'plugin_read',
+    ])
+    expect(toolsForPreset(mixed, 'content')).toEqual(['builtin_read', 'builtin_write'])
+    expect(toolsForPreset(mixed, 'all')).toEqual(mixed.map(({ name }) => name))
+    expect(toolsForPreset(mixed, 'none')).toEqual([])
+  })
+
+  it('summarizes allowed tools by category and keeps unknown entries', () => {
+    const summary = summarizeAllowedTools(
+      ['halo_list_posts', ALL_TOOLS, 'halo_delete_post', 'halo_list_pages', 'missing_tool'],
+      tools,
+    )
+
+    expect(summary.total).toBe(4)
+    expect(summary.categories).toEqual([
+      { label: '文章管理', count: 2 },
+      { label: '页面管理', count: 1 },
+    ])
+    expect(summary.items).toEqual([
+      {
+        name: 'halo_list_posts',
+        title: '查询文章',
+        categoryLabel: '文章管理',
+      },
+      {
+        name: 'halo_delete_post',
+        title: '删除文章',
+        categoryLabel: '文章管理',
+      },
+      {
+        name: 'halo_list_pages',
+        title: '查询页面',
+        categoryLabel: '页面管理',
+      },
+      { name: 'missing_tool', title: 'missing_tool' },
+    ])
+  })
+
+  it('detects the wildcard allowed tools marker', () => {
+    expect(isAllToolsAllowed(['*'])).toBe(true)
+    expect(isAllToolsAllowed(['halo_list_posts'])).toBe(false)
+    expect(isAllToolsAllowed([])).toBe(false)
   })
 })

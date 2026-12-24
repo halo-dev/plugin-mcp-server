@@ -13,6 +13,19 @@ describe('mcpClientGuides', () => {
     }
   })
 
+  it('declares a code block language for every client guide', () => {
+    const languages = Object.fromEntries(
+      mcpClientGuides().map((guide) => [guide.id, guide.language]),
+    )
+
+    expect(languages).toEqual({
+      'claude-code': 'bash',
+      codex: 'toml',
+      cursor: 'json',
+      vscode: 'json',
+    })
+  })
+
   it('references the token from the environment for CLI and file-based clients', () => {
     const guides = mcpClientGuides()
 

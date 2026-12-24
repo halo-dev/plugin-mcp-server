@@ -1,73 +1,45 @@
 <script setup lang="ts">
 import type { McpTool } from '@/api'
+import { toolBehavior, toolBehaviorLabels, toolBehaviorTagColors } from '@/utils/tool'
 import { VTag } from '@halo-dev/components'
-import { computed } from 'vue'
+import RightLineIcon from '~icons/mingcute/right-line'
 
-const props = withDefaults(
-  defineProps<{
-    selectable?: boolean
-    tool: McpTool
-  }>(),
-  {
-    selectable: false,
-  },
-)
-
-const selected = defineModel<boolean>({ default: false })
+defineProps<{
+  tool: McpTool
+}>()
 
 const emit = defineEmits<{
   activate: []
 }>()
-
-const cardClass = computed(() => {
-  if (!props.selectable) {
-    return 'border-transparent hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
-  }
-
-  return selected.value
-    ? 'cursor-pointer border border-primary'
-    : 'cursor-pointer border border-border hover:border-border-strong hover:bg-surface-hover'
-})
-
-function handleClick() {
-  if (!props.selectable) {
-    emit('activate')
-  }
-}
 </script>
 
 <template>
-  <component
-    :is="selectable ? 'label' : 'button'"
-    :type="selectable ? undefined : 'button'"
-    class=":uno: flex w-full items-start gap-2.5 rounded-lg bg-surface-subtle p-3 text-left transition-colors"
-    :class="cardClass"
-    :aria-label="selectable ? undefined : `查看 ${tool.title || tool.name} 的详情`"
-    @click="handleClick"
+  <button
+    type="button"
+    class=":uno: grid w-full grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 border-t border-border px-4 py-[9px] text-left transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary lg:grid-cols-[188px_minmax(0,1fr)_auto_16px] lg:gap-3.5"
+    :aria-label="`查看 ${tool.title || tool.name} 的详情`"
+    @click="emit('activate')"
   >
-    <input
-      v-if="selectable"
-      v-model="selected"
-      type="checkbox"
-      class=":uno: mt-0.5 h-4 w-4 shrink-0 accent-primary"
-    />
-    <div class=":uno: min-w-0 flex-1">
-      <div class=":uno: flex items-start justify-between gap-2">
-        <div class=":uno: min-w-0">
-          <div class=":uno: truncate text-sm text-foreground font-medium">
-            {{ tool.title || tool.name }}
-          </div>
-          <code class=":uno: mt-1 block break-all text-xs text-foreground-muted">{{
-            tool.name
-          }}</code>
-        </div>
-        <VTag v-if="tool.destructive" color="danger">破坏性</VTag>
-        <VTag v-else-if="tool.readOnly">只读</VTag>
-        <VTag v-else>写入</VTag>
+    <div class=":uno: min-w-0">
+      <div class=":uno: truncate text-[13.5px] font-medium text-foreground">
+        {{ tool.title || tool.name }}
       </div>
-      <p v-if="tool.description" class=":uno: mt-2 text-xs text-foreground-muted leading-5">
-        {{ tool.description }}
-      </p>
+      <code class=":uno: mt-px block truncate font-mono text-[11px] text-foreground-muted">{{
+        tool.name
+      }}</code>
     </div>
-  </component>
+    <div
+      class=":uno: hidden truncate text-[12.5px] text-foreground-muted lg:block"
+      :title="tool.description"
+    >
+      {{ tool.description || '' }}
+    </div>
+    <div class=":uno: flex items-center justify-end gap-1.5">
+      <VTag v-if="tool.source.type === 'PLUGIN'" color="primary" size="sm">插件</VTag>
+      <VTag :color="toolBehaviorTagColors[toolBehavior(tool)]" size="sm">{{
+        toolBehaviorLabels[toolBehavior(tool)]
+      }}</VTag>
+    </div>
+    <RightLineIcon class=":uno: h-3.5 w-3.5 text-foreground-subtle" aria-hidden="true" />
+  </button>
 </template>

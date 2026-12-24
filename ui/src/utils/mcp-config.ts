@@ -7,10 +7,12 @@ const TOKEN_ENV_VAR = 'HALO_MCP_TOKEN'
 const VSCODE_INPUT_ID = 'halo-mcp-token'
 
 export type McpClientId = 'claude-code' | 'codex' | 'cursor' | 'vscode'
+export type McpClientGuideLanguage = 'bash' | 'toml' | 'json'
 
 export interface McpClientGuide {
   id: McpClientId
   label: string
+  language: McpClientGuideLanguage
   content: string
   installUrl?: string
 }
@@ -47,11 +49,13 @@ export function mcpClientGuides(): McpClientGuide[] {
     {
       id: 'claude-code',
       label: 'Claude Code',
+      language: 'bash',
       content: `claude mcp add --transport http ${SERVER_NAME} ${endpoint} --header 'Authorization: Bearer \${${TOKEN_ENV_VAR}}'`,
     },
     {
       id: 'codex',
       label: 'Codex',
+      language: 'toml',
       content: `# ~/.codex/config.toml
 [mcp_servers.${SERVER_NAME}]
 url = "${endpoint}"
@@ -60,12 +64,14 @@ bearer_token_env_var = "${TOKEN_ENV_VAR}"`,
     {
       id: 'cursor',
       label: 'Cursor',
+      language: 'json',
       content: JSON.stringify({ mcpServers: { [SERVER_NAME]: cursorServer } }, null, 2),
       installUrl: `cursor://anysphere.cursor-deeplink/mcp/install?name=${SERVER_NAME}&config=${window.btoa(JSON.stringify(cursorServer))}`,
     },
     {
       id: 'vscode',
       label: 'VS Code',
+      language: 'json',
       content: JSON.stringify(
         { inputs: vscodeInputs, servers: { [SERVER_NAME]: vscodeServer } },
         null,
