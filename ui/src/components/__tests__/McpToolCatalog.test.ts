@@ -1,7 +1,7 @@
 import type { McpTool } from '@/api'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, ref } from 'vue'
+import { computed, defineComponent, nextTick, ref, type PropType } from 'vue'
 import McpToolCatalog from '../McpToolCatalog.vue'
 
 const toolsRef = ref<McpTool[]>([])
@@ -107,6 +107,28 @@ const DetailsStub = defineComponent({
     '<div data-testid="details">{{ tool.name }}<button type="button" @click="$emit(\'close\')">close-details</button></div>',
 })
 
+const FilterDropdownStub = defineComponent({
+  name: 'FilterDropdownStub',
+  props: {
+    modelValue: { type: [String, Number, Boolean], default: undefined },
+    label: { type: String, default: '' },
+    ariaLabel: { type: String, default: '' },
+    options: {
+      type: Array as PropType<{ label: string; value?: unknown }[]>,
+      default: () => [],
+    },
+  },
+  emits: ['update:modelValue'],
+  setup(props) {
+    const selectedLabel = computed(
+      () => props.options.find((option) => option.value === props.modelValue)?.label ?? '',
+    )
+    return { selectedLabel }
+  },
+  template:
+    '<div class="filter-dropdown-stub" :aria-label="ariaLabel" :data-value="modelValue">{{ label }} {{ selectedLabel }}</div>',
+})
+
 function mountCatalog() {
   return mount(McpToolCatalog, {
     global: {
@@ -121,6 +143,8 @@ function mountCatalog() {
         Loading: { template: '<div class="v-loading" />' },
         VTag: { template: '<span class="v-tag"><slot /></span>' },
         Tag: { template: '<span class="v-tag"><slot /></span>' },
+        VFilterDropdown: FilterDropdownStub,
+        FilterDropdown: FilterDropdownStub,
         McpToolDetailDrawer: DetailsStub,
       },
     },
@@ -129,6 +153,25 @@ function mountCatalog() {
 
 function normalizedText(wrapper: ReturnType<typeof mountCatalog>) {
   return wrapper.text().replace(/\s+/g, ' ')
+}
+
+function filterDropdown(wrapper: ReturnType<typeof mountCatalog>, ariaLabel: string) {
+  const dropdown = wrapper
+    .findAllComponents(FilterDropdownStub)
+    .find((component) => component.props('ariaLabel') === ariaLabel)
+  if (!dropdown) {
+    throw new Error(`Filter dropdown not found: ${ariaLabel}`)
+  }
+  return dropdown
+}
+
+async function selectFilter(
+  wrapper: ReturnType<typeof mountCatalog>,
+  ariaLabel: string,
+  value: string,
+) {
+  filterDropdown(wrapper, ariaLabel).vm.$emit('update:modelValue', value)
+  await nextTick()
 }
 
 describe('McpToolCatalog', () => {
@@ -210,25 +253,48 @@ describe('McpToolCatalog', () => {
     expect(normalizedText(wrapper)).toContain('共 5 个工具')
   })
 
+  it('offers source and behavior filter options', () => {
+    const wrapper = mountCatalog()
+
+    expect(filterDropdown(wrapper, '来源筛选').props('label')).toBe('来源')
+    expect(filterDropdown(wrapper, '来源筛选').props('options')).toEqual([
+      { label: '全部来源', value: 'ALL' },
+      { label: '内置工具', value: 'BUILT_IN' },
+      { label: '插件工具', value: 'PLUGIN' },
+    ])
+    expect(filterDropdown(wrapper, '行为筛选').props('label')).toBe('行为')
+    expect(filterDropdown(wrapper, '行为筛选').props('options')).toEqual([
+      { label: '全部行为', value: 'ALL' },
+      { label: '只读', value: 'readOnly' },
+      { label: '写入', value: 'write' },
+      { label: '破坏性', value: 'destructive' },
+    ])
+    expect(normalizedText(wrapper)).toContain('来源 全部来源')
+    expect(normalizedText(wrapper)).toContain('行为 全部行为')
+    expect(wrapper.find('select').exists()).toBe(false)
+  })
+
   it('combines source, behavior and category filters and clears them', async () => {
     const wrapper = mountCatalog()
 
-    await wrapper.get('select[aria-label="来源筛选"]').setValue('PLUGIN')
+    await selectFilter(wrapper, '来源筛选', 'PLUGIN')
     expect(wrapper.text()).toContain('查询友链')
     expect(wrapper.text()).not.toContain('查询文章')
     expect(normalizedText(wrapper)).toContain('共 1 个工具')
+    expect(filterDropdown(wrapper, '来源筛选').props('modelValue')).toBe('PLUGIN')
 
-    await wrapper.get('select[aria-label="来源筛选"]').setValue('ALL')
-    await wrapper.get('select[aria-label="行为筛选"]').setValue('destructive')
+    await selectFilter(wrapper, '来源筛选', 'ALL')
+    await selectFilter(wrapper, '行为筛选', 'destructive')
     expect(wrapper.text()).toContain('删除文章')
     expect(wrapper.text()).not.toContain('查询文章')
     expect(normalizedText(wrapper)).toContain('共 1 个工具')
+    expect(filterDropdown(wrapper, '行为筛选').props('modelValue')).toBe('destructive')
 
     const postCategory = wrapper
       .findAll('button')
       .find((button) => button.text().includes('文章管理'))!
     await postCategory.trigger('click')
-    await wrapper.get('select[aria-label="行为筛选"]').setValue('readOnly')
+    await selectFilter(wrapper, '行为筛选', 'readOnly')
     expect(wrapper.text()).toContain('查询文章')
     expect(wrapper.text()).not.toContain('删除文章')
     expect(normalizedText(wrapper)).toContain('共 1 个工具')
@@ -240,18 +306,37 @@ describe('McpToolCatalog', () => {
     expect(wrapper.text()).toContain('查询页面')
     expect(wrapper.text()).not.toContain('查询文章')
 
-    await wrapper.get('select[aria-label="行为筛选"]').setValue('destructive')
+    await selectFilter(wrapper, '行为筛选', 'destructive')
     expect(wrapper.text()).toContain('没有找到匹配的工具')
 
     const clear = wrapper.findAll('button').find((button) => button.text() === '清除筛选')
     await clear!.trigger('click')
     expect(normalizedText(wrapper)).toContain('共 5 个工具')
-    expect((wrapper.get('select[aria-label="来源筛选"]').element as HTMLSelectElement).value).toBe(
-      'ALL',
-    )
-    expect((wrapper.get('select[aria-label="行为筛选"]').element as HTMLSelectElement).value).toBe(
-      'ALL',
-    )
+    expect(filterDropdown(wrapper, '来源筛选').props('modelValue')).toBe('ALL')
+    expect(filterDropdown(wrapper, '行为筛选').props('modelValue')).toBe('ALL')
+    expect(normalizedText(wrapper)).toContain('来源 全部来源')
+    expect(normalizedText(wrapper)).toContain('行为 全部行为')
+  })
+
+  it('stretches the category rail and keeps navigation sticky inside it', () => {
+    const wrapper = mountCatalog()
+    const aside = wrapper.get('aside[aria-label="工具分类"]')
+    const grid = aside.element.parentElement as HTMLElement
+
+    expect(grid.className).toContain('grid')
+    expect(grid.className).toContain('grid-cols-1')
+    expect(grid.className).toContain('md:grid-cols-[196px_minmax(0,1fr)]')
+    expect(grid.className).not.toContain('items-start')
+    expect(aside.classes()).toContain('min-w-0')
+    expect(aside.classes()).toContain('border-b')
+    expect(aside.classes()).toContain('md:border-b-0')
+    expect(aside.classes()).toContain('md:border-r')
+    expect(aside.classes()).not.toContain('md:sticky')
+    const nav = aside.element.firstElementChild as HTMLElement
+    expect(nav.className).toContain('md:sticky')
+    expect(nav.className).toContain('md:top-0')
+    expect(nav.className).toContain('md:flex-col')
+    expect(nav.className).toContain('overflow-x-auto')
   })
 
   it('shows loading and error states with retry', async () => {

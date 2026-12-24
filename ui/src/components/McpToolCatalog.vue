@@ -10,18 +10,45 @@ import {
   type ToolBehaviorFilter,
   type ToolSourceFilter,
 } from '@/utils/tool'
-import { VButton, VCard, VEmpty, VLoading } from '@halo-dev/components'
-import { computed, shallowRef } from 'vue'
+import {
+  type FilterDropdownValue,
+  VButton,
+  VCard,
+  VEmpty,
+  VFilterDropdown,
+  VLoading,
+} from '@halo-dev/components'
+import { computed, ref, shallowRef } from 'vue'
 import SearchIcon from '~icons/mingcute/search-line'
-import ArrowDownIcon from '~icons/mingcute/arrow-down-line'
 
 const { data: tools, isLoading, isError, isFetching, refetch } = useTools()
 
 const query = shallowRef('')
 const selectedCategory = shallowRef('')
-const sourceType = shallowRef<ToolSourceFilter>('ALL')
-const behavior = shallowRef<ToolBehaviorFilter>('ALL')
+const sourceType = ref<FilterDropdownValue | undefined>('ALL')
+const behavior = ref<FilterDropdownValue | undefined>('ALL')
 const selectedTool = shallowRef<McpTool>()
+
+const sourceOptions = [
+  { label: '全部来源', value: 'ALL' },
+  { label: '内置工具', value: 'BUILT_IN' },
+  { label: '插件工具', value: 'PLUGIN' },
+]
+
+const behaviorOptions = [
+  { label: '全部行为', value: 'ALL' },
+  { label: '只读', value: 'readOnly' },
+  { label: '写入', value: 'write' },
+  { label: '破坏性', value: 'destructive' },
+]
+
+function sourceFilterValue(value: FilterDropdownValue | undefined): ToolSourceFilter {
+  return value === 'BUILT_IN' || value === 'PLUGIN' ? value : 'ALL'
+}
+
+function behaviorFilterValue(value: FilterDropdownValue | undefined): ToolBehaviorFilter {
+  return value === 'readOnly' || value === 'write' || value === 'destructive' ? value : 'ALL'
+}
 
 const allTools = computed(() => tools.value ?? [])
 const categorySummaries = computed(() => toolCategorySummaries(allTools.value))
@@ -29,8 +56,8 @@ const filteredTools = computed(() =>
   filterTools(allTools.value, {
     query: query.value,
     category: selectedCategory.value || undefined,
-    sourceType: sourceType.value,
-    behavior: behavior.value,
+    sourceType: sourceFilterValue(sourceType.value),
+    behavior: behaviorFilterValue(behavior.value),
   }),
 )
 const groups = computed(() => groupToolsByCategory(filteredTools.value))
@@ -59,37 +86,18 @@ function clearFilters() {
             class=":uno: min-w-0 flex-1 border-none bg-transparent p-0 text-[13px] text-foreground outline-none placeholder:text-foreground-subtle"
           />
         </label>
-        <div class=":uno: relative">
-          <select
-            v-model="sourceType"
-            aria-label="来源筛选"
-            class=":uno: h-8 appearance-none rounded-md border border-border-strong bg-surface pl-2.5 pr-7 text-[13px] text-foreground-secondary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <option value="ALL">全部来源</option>
-            <option value="BUILT_IN">内置工具</option>
-            <option value="PLUGIN">插件工具</option>
-          </select>
-          <ArrowDownIcon
-            class=":uno: pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted"
-            aria-hidden="true"
-          />
-        </div>
-        <div class=":uno: relative">
-          <select
-            v-model="behavior"
-            aria-label="行为筛选"
-            class=":uno: h-8 appearance-none rounded-md border border-border-strong bg-surface pl-2.5 pr-7 text-[13px] text-foreground-secondary outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <option value="ALL">全部行为</option>
-            <option value="readOnly">只读</option>
-            <option value="write">写入</option>
-            <option value="destructive">破坏性</option>
-          </select>
-          <ArrowDownIcon
-            class=":uno: pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-muted"
-            aria-hidden="true"
-          />
-        </div>
+        <VFilterDropdown
+          v-model="sourceType"
+          label="来源"
+          aria-label="来源筛选"
+          :options="sourceOptions"
+        />
+        <VFilterDropdown
+          v-model="behavior"
+          label="行为"
+          aria-label="行为筛选"
+          :options="behaviorOptions"
+        />
         <span class=":uno: flex-1"></span>
         <span class=":uno: whitespace-nowrap text-xs text-foreground-muted"
           >共 {{ filteredTools.length }} 个工具</span
@@ -107,56 +115,62 @@ function clearFilters() {
         <VButton color="primary" :loading="isFetching" @click="refetch()">重试</VButton>
       </template>
     </VEmpty>
-    <div v-else class=":uno: grid grid-cols-1 items-start md:grid-cols-[196px_minmax(0,1fr)]">
+    <div v-else class=":uno: grid grid-cols-1 md:grid-cols-[196px_minmax(0,1fr)]">
       <aside
-        class=":uno: flex flex-row gap-1 overflow-x-auto border-b border-border p-2 md:sticky md:top-0 md:flex-col md:overflow-visible md:border-b-0 md:border-r md:py-2.5"
+        class=":uno: min-w-0 border-b border-border md:border-b-0 md:border-r"
         aria-label="工具分类"
       >
         <div
-          class=":uno: hidden px-2 pb-1.5 pt-1 text-[11px] font-medium tracking-[0.02em] text-foreground-subtle md:block"
+          class=":uno: flex flex-row gap-1 overflow-x-auto p-2 md:sticky md:top-0 md:flex-col md:overflow-visible md:py-2.5"
         >
-          工具分类
-        </div>
-        <button
-          type="button"
-          class=":uno: flex h-8 shrink-0 items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          :class="
-            selectedCategory === ''
-              ? 'bg-primary-soft font-semibold text-primary-strong'
-              : 'text-foreground-secondary hover:bg-surface-muted'
-          "
-          :aria-pressed="selectedCategory === ''"
-          @click="selectedCategory = ''"
-        >
-          <span>全部工具</span>
-          <span
-            class=":uno: text-[11.5px] font-normal tabular-nums"
-            :class="selectedCategory === '' ? 'text-primary-strong' : 'text-foreground-subtle'"
-            >{{ allTools.length }}</span
+          <div
+            class=":uno: hidden px-2 pb-1.5 pt-1 text-[11px] font-medium tracking-[0.02em] text-foreground-subtle md:block"
           >
-        </button>
-        <button
-          v-for="category in categorySummaries"
-          :key="category.label"
-          type="button"
-          class=":uno: flex h-8 shrink-0 items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          :class="
-            selectedCategory === category.label
-              ? 'bg-primary-soft font-semibold text-primary-strong'
-              : 'text-foreground-secondary hover:bg-surface-muted'
-          "
-          :aria-pressed="selectedCategory === category.label"
-          @click="selectedCategory = category.label"
-        >
-          <span>{{ category.label }}</span>
-          <span
-            class=":uno: text-[11.5px] font-normal tabular-nums"
+            工具分类
+          </div>
+          <button
+            type="button"
+            class=":uno: flex h-8 shrink-0 items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             :class="
-              selectedCategory === category.label ? 'text-primary-strong' : 'text-foreground-subtle'
+              selectedCategory === ''
+                ? 'bg-primary-soft font-semibold text-primary-strong'
+                : 'text-foreground-secondary hover:bg-surface-muted'
             "
-            >{{ category.count }}</span
+            :aria-pressed="selectedCategory === ''"
+            @click="selectedCategory = ''"
           >
-        </button>
+            <span>全部工具</span>
+            <span
+              class=":uno: text-[11.5px] font-normal tabular-nums"
+              :class="selectedCategory === '' ? 'text-primary-strong' : 'text-foreground-subtle'"
+              >{{ allTools.length }}</span
+            >
+          </button>
+          <button
+            v-for="category in categorySummaries"
+            :key="category.label"
+            type="button"
+            class=":uno: flex h-8 shrink-0 items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            :class="
+              selectedCategory === category.label
+                ? 'bg-primary-soft font-semibold text-primary-strong'
+                : 'text-foreground-secondary hover:bg-surface-muted'
+            "
+            :aria-pressed="selectedCategory === category.label"
+            @click="selectedCategory = category.label"
+          >
+            <span>{{ category.label }}</span>
+            <span
+              class=":uno: text-[11.5px] font-normal tabular-nums"
+              :class="
+                selectedCategory === category.label
+                  ? 'text-primary-strong'
+                  : 'text-foreground-subtle'
+              "
+              >{{ category.count }}</span
+            >
+          </button>
+        </div>
       </aside>
 
       <div class=":uno: min-w-0 py-1 pb-2">
