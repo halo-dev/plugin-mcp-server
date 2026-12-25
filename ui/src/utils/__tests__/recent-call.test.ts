@@ -2,6 +2,7 @@ import { McpRecentCallOutcomeEnum, McpRecentCallSourceTypeEnum } from '@/api'
 import { describe, expect, it } from 'vitest'
 import {
   formatDuration,
+  outcomeKind,
   outcomeLabels,
   outcomeTagColor,
   sourceLabels,
@@ -17,10 +18,20 @@ describe('recent-call utils', () => {
     expect(outcomeLabels[McpRecentCallOutcomeEnum.Cancelled]).toBe('已取消')
   })
 
-  it('assigns tag colors for outcomes', () => {
-    expect(outcomeTagColor[McpRecentCallOutcomeEnum.Success]).toBe('neutral')
+  it('assigns semantic tag colors for outcomes', () => {
+    expect(outcomeTagColor[McpRecentCallOutcomeEnum.Success]).toBe('success')
     expect(outcomeTagColor[McpRecentCallOutcomeEnum.ToolError]).toBe('danger')
+    expect(outcomeTagColor[McpRecentCallOutcomeEnum.ProtocolError]).toBe('danger')
+    expect(outcomeTagColor[McpRecentCallOutcomeEnum.InternalError]).toBe('danger')
     expect(outcomeTagColor[McpRecentCallOutcomeEnum.Cancelled]).toBe('neutral')
+  })
+
+  it('maps outcomes to result kinds', () => {
+    expect(outcomeKind(McpRecentCallOutcomeEnum.Success)).toBe('success')
+    expect(outcomeKind(McpRecentCallOutcomeEnum.ToolError)).toBe('error')
+    expect(outcomeKind(McpRecentCallOutcomeEnum.ProtocolError)).toBe('error')
+    expect(outcomeKind(McpRecentCallOutcomeEnum.InternalError)).toBe('error')
+    expect(outcomeKind(McpRecentCallOutcomeEnum.Cancelled)).toBe('cancelled')
   })
 
   it('maps sources to Chinese labels', () => {
