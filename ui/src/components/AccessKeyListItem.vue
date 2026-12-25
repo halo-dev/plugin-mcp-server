@@ -1,7 +1,15 @@
 <script lang="ts" setup>
 import type { McpAccessKey } from '@/api'
 import { isAllToolsAllowed } from '@/utils/tool'
-import { VDropdown, VDropdownDivider, VDropdownItem, VSwitch, VTag } from '@halo-dev/components'
+import {
+  IconMore,
+  VButton,
+  VDropdown,
+  VDropdownDivider,
+  VDropdownItem,
+  VSwitch,
+  VTag,
+} from '@halo-dev/components'
 import { utils } from '@halo-dev/ui-shared'
 import { computed } from 'vue'
 import DotsIcon from '~icons/mingcute/dots-line'
@@ -87,17 +95,13 @@ function handleEnabledChange(value: boolean) {
       </div>
     </td>
     <td class=":uno: px-4 py-3 align-middle text-right">
-      <VDropdown v-if="!mcpAccessKey.deletionTimestamp" placement="bottom-end" :arrow="false">
+      <VDropdown v-if="!mcpAccessKey.deletionTimestamp" placement="bottom-end">
         <template #default>
-          <button
-            type="button"
-            class=":uno: inline-flex h-7 w-7 items-center justify-center rounded-[5px] text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            aria-label="更多操作"
-            @click.stop
-            @keydown.enter.stop
-          >
-            <DotsIcon class=":uno: h-4 w-4" />
-          </button>
+          <VButton size="sm" ghost aria-label="更多操作" @click.stop @keydown.enter.stop>
+            <template #icon>
+              <IconMore />
+            </template>
+          </VButton>
         </template>
         <template #popper>
           <VDropdownItem @click.stop="emit('edit')">编辑</VDropdownItem>

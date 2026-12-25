@@ -7,11 +7,17 @@ import McpToolCatalog from '@/components/McpToolCatalog.vue'
 import { useAccessKeys } from '@/composables/useAccessKeys'
 import { useTools } from '@/composables/useTools'
 import { normalizeMcpTab, type McpTab } from '@/utils/tabs'
-import { VButton, VPageHeader, VPageShell, VTabbar, type TabbarItem } from '@halo-dev/components'
+import {
+  IconAddCircle,
+  VButton,
+  VPageHeader,
+  VPageShell,
+  VTabbar,
+  type TabbarItem,
+} from '@halo-dev/components'
 import { computed, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import McpLineIcon from '~icons/mingcute/mcp-line'
-import PlusIcon from '~icons/mingcute/plus-line'
 
 const route = useRoute()
 const router = useRouter()
@@ -74,7 +80,7 @@ function navigate(tab: McpTab) {
         <template #actions>
           <VButton color="primary" @click="creationModalVisible = true">
             <template #icon>
-              <PlusIcon />
+              <IconAddCircle />
             </template>
             新建密钥
           </VButton>
