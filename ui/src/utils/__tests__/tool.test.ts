@@ -257,6 +257,8 @@ describe('tool catalog helpers', () => {
     )
 
     expect(summary.total).toBe(4)
+    expect(summary.availableCount).toBe(3)
+    expect(summary.unavailableCount).toBe(1)
     expect(summary.categories).toEqual([
       { label: '文章管理', count: 2 },
       { label: '页面管理', count: 1 },
@@ -265,19 +267,59 @@ describe('tool catalog helpers', () => {
       {
         name: 'halo_list_posts',
         title: '查询文章',
+        available: true,
         categoryLabel: '文章管理',
       },
       {
         name: 'halo_delete_post',
         title: '删除文章',
+        available: true,
         categoryLabel: '文章管理',
       },
       {
         name: 'halo_list_pages',
         title: '查询页面',
+        available: true,
         categoryLabel: '页面管理',
       },
-      { name: 'missing_tool', title: 'missing_tool' },
+      { name: 'missing_tool', title: 'missing_tool', available: false },
+    ])
+  })
+
+  it('deduplicates allowed tools and counts only available tools in categories', () => {
+    const summary = summarizeAllowedTools(
+      [
+        'halo_list_posts',
+        'halo_list_posts',
+        'halo_list_pages',
+        'missing_tool',
+        'missing_tool',
+        ALL_TOOLS,
+      ],
+      tools,
+    )
+
+    expect(summary.total).toBe(3)
+    expect(summary.availableCount).toBe(2)
+    expect(summary.unavailableCount).toBe(1)
+    expect(summary.categories).toEqual([
+      { label: '文章管理', count: 1 },
+      { label: '页面管理', count: 1 },
+    ])
+    expect(summary.items).toEqual([
+      {
+        name: 'halo_list_posts',
+        title: '查询文章',
+        available: true,
+        categoryLabel: '文章管理',
+      },
+      {
+        name: 'halo_list_pages',
+        title: '查询页面',
+        available: true,
+        categoryLabel: '页面管理',
+      },
+      { name: 'missing_tool', title: 'missing_tool', available: false },
     ])
   })
 

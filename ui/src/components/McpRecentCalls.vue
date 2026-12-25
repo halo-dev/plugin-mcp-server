@@ -110,7 +110,7 @@ const toolFilterOptions = computed(() => {
     },
     ...(tools.value?.map((tool) => {
       return {
-        label: tool.title || tool.name,
+        label: tool.title ? `${tool.title} · ${tool.name}` : tool.name,
         value: tool.name,
       }
     }) || []),

@@ -154,6 +154,36 @@ describe('McpOverview', () => {
     expect(wrapper.find('[data-testid="connection-guide"]').exists()).toBe(true)
   })
 
+  it('constrains overview grids and cards to avoid horizontal overflow', () => {
+    accessKeysData.value = []
+    toolsData.value = []
+    callTotal.value = 0
+    callSuccess.value = 0
+    previewItems.value = []
+
+    const wrapper = mountComponent()
+    const overviewGrid = wrapper
+      .findAll('div')
+      .find((element) => element.classes().includes('lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]'))
+    expect(overviewGrid).toBeDefined()
+    expect(overviewGrid!.classes()).toContain('grid')
+    expect(overviewGrid!.classes()).toContain('grid-cols-1')
+    const columns = Array.from(overviewGrid!.element.children)
+    expect(columns).toHaveLength(2)
+    expect(columns[0]?.className).toContain('min-w-0')
+    expect(columns[1]?.className).toContain('min-w-0')
+
+    const statsGrid = wrapper
+      .findAll('div')
+      .find(
+        (element) =>
+          element.classes().includes('sm:grid-cols-2') &&
+          element.classes().includes('lg:grid-cols-3'),
+      )
+    expect(statsGrid).toBeDefined()
+    expect(statsGrid!.classes()).toContain('grid-cols-1')
+  })
+
   it('navigates to the matching tab from stat cards and recent calls', async () => {
     accessKeysData.value = [{ enabled: true }]
     toolsData.value = []

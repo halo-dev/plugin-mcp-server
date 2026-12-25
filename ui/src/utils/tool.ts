@@ -221,6 +221,7 @@ export function toolsForPreset(tools: McpTool[], preset: ToolPreset): string[] {
 export interface AllowedToolItem {
   name: string
   title: string
+  available: boolean
   categoryLabel?: string
 }
 
@@ -231,6 +232,8 @@ export interface AllowedToolCategorySummary {
 
 export interface AllowedToolsSummary {
   total: number
+  availableCount: number
+  unavailableCount: number
   categories: AllowedToolCategorySummary[]
   items: AllowedToolItem[]
 }
@@ -243,6 +246,8 @@ export function summarizeAllowedTools(
   const categoryCounts = new Map<string, number>()
   const items: AllowedToolItem[] = []
   const seen = new Set<string>()
+  let availableCount = 0
+  let unavailableCount = 0
 
   for (const name of allowedTools) {
     if (name === ALL_TOOLS || seen.has(name)) {
@@ -251,16 +256,25 @@ export function summarizeAllowedTools(
     seen.add(name)
     const tool = toolsByName.get(name)
     if (!tool) {
-      items.push({ name, title: name })
+      unavailableCount += 1
+      items.push({ name, title: name, available: false })
       continue
     }
+    availableCount += 1
     const categoryLabel = toolCategoryLabel(tool.category, tool.source.type)
-    items.push({ name: tool.name, title: tool.title || tool.name, categoryLabel })
+    items.push({
+      name: tool.name,
+      title: tool.title || tool.name,
+      available: true,
+      categoryLabel,
+    })
     categoryCounts.set(categoryLabel, (categoryCounts.get(categoryLabel) ?? 0) + 1)
   }
 
   return {
     total: items.length,
+    availableCount,
+    unavailableCount,
     categories: [...categoryCounts].map(([label, count]) => ({ label, count })),
     items,
   }

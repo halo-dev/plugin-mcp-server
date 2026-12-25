@@ -2,7 +2,7 @@ import type { McpRecentCallPage } from '@/api'
 import { McpRecentCallOutcomeEnum, McpRecentCallSourceTypeEnum } from '@/api'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, nextTick, ref, type Ref } from 'vue'
+import { computed, defineComponent, nextTick, ref, type Ref } from 'vue'
 import McpRecentCalls from '../McpRecentCalls.vue'
 
 const { listMcpRecentCalls, refreshMock } = vi.hoisted(() => ({
@@ -66,6 +66,36 @@ vi.mock('@/composables/useTools', () => ({
         category: 'POST',
         source: { type: 'BUILT_IN', pluginName: 'plugin-mcp-server', displayName: 'MCP Server' },
       },
+      {
+        name: 'halo_list_pages',
+        title: '查询页面',
+        description: '',
+        readOnly: true,
+        destructive: false,
+        category: 'PAGE',
+        source: { type: 'BUILT_IN', pluginName: 'plugin-mcp-server', displayName: 'MCP Server' },
+      },
+      {
+        name: 'ai-page-builder__list_pages',
+        title: '查询页面',
+        description: '',
+        readOnly: true,
+        destructive: false,
+        category: 'PAGE',
+        source: {
+          type: 'PLUGIN',
+          pluginName: 'PluginAiPageBuilder',
+          displayName: 'AI Page Builder',
+        },
+      },
+      {
+        name: 'custom_plugin_tool',
+        description: '',
+        readOnly: true,
+        destructive: false,
+        category: 'PLUGIN',
+        source: { type: 'PLUGIN', pluginName: 'PluginCustom', displayName: 'Custom' },
+      },
     ]),
   })),
 }))
@@ -85,8 +115,15 @@ interface RecentCallQuery {
 }
 
 vi.mock('@/composables/useRecentCalls', () => ({
-  useRecentCalls: vi.fn<(query: Ref<RecentCallQuery>) => unknown>(() => ({
-    data: dataRef,
+  useRecentCalls: vi.fn<(query: Ref<RecentCallQuery>) => unknown>((query) => ({
+    data: computed(() => {
+      const page = dataRef.value
+      if (!page || !query.value.toolName) {
+        return page
+      }
+      const items = page.items.filter((call) => call.toolName === query.value.toolName)
+      return { ...page, items, total: items.length }
+    }),
     isLoading: isLoadingRef,
     isError: isErrorRef,
     error: errorRef,
@@ -281,6 +318,52 @@ describe('McpRecentCalls', () => {
     expect(lastQuery.value.page).toBe(1)
     expect(lastQuery.value.keyId).toBeUndefined()
     expect(lastQuery.value.outcome).toBeUndefined()
+  })
+
+  it('shows unique tool filter labels and filters by the selected plugin tool', async () => {
+    dataRef.value = callPage({
+      total: 2,
+      items: [
+        ...callPage().items,
+        {
+          id: 2,
+          startedAt: '2026-08-22T07:50:00Z',
+          durationMillis: 30,
+          keyId: 'key-1',
+          keyDisplayName: '内容自动化',
+          keyPrefix: 'hmcp_test',
+          ownerName: 'admin',
+          toolName: 'ai-page-builder__list_pages',
+          sourceType: McpRecentCallSourceTypeEnum.Plugin,
+          outcome: McpRecentCallOutcomeEnum.Success,
+        },
+      ],
+    })
+    const wrapper = mountComponent()
+    const toolSelect = wrapper.get('select[aria-label="工具"]')
+    const labels = toolSelect.findAll('option').map((option) => option.text())
+
+    expect(labels).toEqual([
+      '全部',
+      '获取文章 · halo_get_post',
+      '查询页面 · halo_list_pages',
+      '查询页面 · ai-page-builder__list_pages',
+      'custom_plugin_tool',
+    ])
+    expect(new Set(labels).size).toBe(labels.length)
+
+    await toolSelect.setValue('ai-page-builder__list_pages')
+    await nextTick()
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.text()).toContain('ai-page-builder__list_pages')
+    expect(rows[0]?.text()).not.toContain('halo_get_post')
+    const { useRecentCalls } = await import('@/composables/useRecentCalls')
+    const calls = vi.mocked(useRecentCalls).mock.calls
+    const lastQuery = calls[calls.length - 1]![0]
+    expect(lastQuery.value.toolName).toBe('ai-page-builder__list_pages')
+    expect(lastQuery.value.page).toBe(1)
   })
 
   it('shows empty states for no calls and filtered-out calls', async () => {

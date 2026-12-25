@@ -18,7 +18,7 @@ import {
   VFilterDropdown,
   VLoading,
 } from '@halo-dev/components'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import SearchIcon from '~icons/mingcute/search-line'
 
 const { data: tools, isLoading, isError, isFetching, refetch } = useTools()
@@ -51,14 +51,35 @@ function behaviorFilterValue(value: FilterDropdownValue | undefined): ToolBehavi
 }
 
 const allTools = computed(() => tools.value ?? [])
-const categorySummaries = computed(() => toolCategorySummaries(allTools.value))
-const filteredTools = computed(() =>
+const baseFilteredTools = computed(() =>
   filterTools(allTools.value, {
     query: query.value,
-    category: selectedCategory.value || undefined,
     sourceType: sourceFilterValue(sourceType.value),
     behavior: behaviorFilterValue(behavior.value),
   }),
+)
+const categorySummaries = computed(() => toolCategorySummaries(baseFilteredTools.value))
+const effectiveCategory = computed(() =>
+  selectedCategory.value &&
+  categorySummaries.value.some((category) => category.label === selectedCategory.value)
+    ? selectedCategory.value
+    : '',
+)
+
+watch(
+  effectiveCategory,
+  (category) => {
+    if (selectedCategory.value !== category) {
+      selectedCategory.value = category
+    }
+  },
+  { flush: 'sync' },
+)
+
+const filteredTools = computed(() =>
+  effectiveCategory.value
+    ? filterTools(baseFilteredTools.value, { category: effectiveCategory.value })
+    : baseFilteredTools.value,
 )
 const groups = computed(() => groupToolsByCategory(filteredTools.value))
 
@@ -132,18 +153,18 @@ function clearFilters() {
             type="button"
             class=":uno: flex h-8 shrink-0 items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             :class="
-              selectedCategory === ''
+              effectiveCategory === ''
                 ? 'bg-primary-soft font-semibold text-primary-strong'
                 : 'text-foreground-secondary hover:bg-surface-muted'
             "
-            :aria-pressed="selectedCategory === ''"
+            :aria-pressed="effectiveCategory === ''"
             @click="selectedCategory = ''"
           >
             <span>全部工具</span>
             <span
               class=":uno: text-[11.5px] font-normal tabular-nums"
-              :class="selectedCategory === '' ? 'text-primary-strong' : 'text-foreground-subtle'"
-              >{{ allTools.length }}</span
+              :class="effectiveCategory === '' ? 'text-primary-strong' : 'text-foreground-subtle'"
+              >{{ baseFilteredTools.length }}</span
             >
           </button>
           <button
@@ -152,18 +173,18 @@ function clearFilters() {
             type="button"
             class=":uno: flex h-8 shrink-0 items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             :class="
-              selectedCategory === category.label
+              effectiveCategory === category.label
                 ? 'bg-primary-soft font-semibold text-primary-strong'
                 : 'text-foreground-secondary hover:bg-surface-muted'
             "
-            :aria-pressed="selectedCategory === category.label"
+            :aria-pressed="effectiveCategory === category.label"
             @click="selectedCategory = category.label"
           >
             <span>{{ category.label }}</span>
             <span
               class=":uno: text-[11.5px] font-normal tabular-nums"
               :class="
-                selectedCategory === category.label
+                effectiveCategory === category.label
                   ? 'text-primary-strong'
                   : 'text-foreground-subtle'
               "

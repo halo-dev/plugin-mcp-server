@@ -97,6 +97,18 @@ describe('McpConnectionGuide', () => {
     expect(wrapper.get('a').attributes('href')).toMatch(/^vscode:mcp\/install\?/)
   })
 
+  it('constrains the code block and scrolls code horizontally', () => {
+    const wrapper = mountGuide()
+    const pre = wrapper.get('pre')
+    const codeBlock = pre.element.parentElement as HTMLElement
+
+    expect(wrapper.classes()).toContain('min-w-0')
+    expect(codeBlock.className).toContain('overflow-hidden')
+    expect(codeBlock.className).toContain('min-w-0')
+    expect(pre.classes()).toContain('overflow-x-auto')
+    expect(pre.classes()).toContain('whitespace-pre')
+  })
+
   it('copies the endpoint and current client configuration', async () => {
     const wrapper = mountGuide()
     const endpoint = `${window.location.origin}/mcp`

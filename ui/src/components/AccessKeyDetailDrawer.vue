@@ -127,9 +127,19 @@ const lastUsedText = computed(() => {
           </p>
         </template>
         <template v-else>
-          <div class=":uno: text-[12.5px] text-foreground-secondary">
+          <div
+            class=":uno: flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-foreground-secondary"
+          >
             <template v-if="tools">
-              已授权 {{ allowedToolsSummary.total }} / {{ tools.length }} 个工具
+              <span>
+                已授权 {{ allowedToolsSummary.availableCount }} / {{ tools.length }} 个工具
+              </span>
+              <span
+                v-if="allowedToolsSummary.unavailableCount"
+                class=":uno: inline-flex items-center rounded-[5px] bg-warning-soft px-1.5 py-0.5 text-[11.5px] font-medium text-warning-strong"
+              >
+                · {{ allowedToolsSummary.unavailableCount }} 个暂不可用
+              </span>
             </template>
             <template v-else>已授权 {{ allowedToolsSummary.total }} 个工具</template>
           </div>
@@ -147,10 +157,19 @@ const lastUsedText = computed(() => {
               :key="item.name"
               class=":uno: flex flex-wrap items-center gap-2 text-[12.5px]"
             >
-              <span class=":uno: text-foreground-secondary">{{ item.title }}</span>
-              <code class=":uno: font-mono text-[11px] text-foreground-subtle">{{
-                item.name
-              }}</code>
+              <span
+                class=":uno: text-[12.5px]"
+                :class="
+                  tools && !item.available ? 'text-foreground-muted' : 'text-foreground-secondary'
+                "
+                >{{ item.title }}</span
+              >
+              <code
+                v-if="item.name !== item.title"
+                class=":uno: font-mono text-[11px] text-foreground-subtle"
+                >{{ item.name }}</code
+              >
+              <VTag v-if="tools && !item.available" color="warning" size="sm">暂不可用</VTag>
             </div>
           </div>
           <p v-else class=":uno: mt-2 text-[11.5px] text-foreground-subtle">尚未授权任何工具。</p>

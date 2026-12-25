@@ -38,7 +38,7 @@ async function copy(value: string, successMessage: string) {
 </script>
 
 <template>
-  <div class=":uno: flex flex-col gap-3">
+  <div class=":uno: flex min-w-0 flex-col gap-3">
     <div
       class=":uno: flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface-subtle px-2.5 py-1.5"
     >
@@ -58,9 +58,16 @@ async function copy(value: string, successMessage: string) {
       </button>
     </div>
 
-    <VSegmentedControl v-model="active" :options="guideOptions" size="md" aria-label="MCP 客户端" />
+    <div class=":uno: min-w-0 max-w-full overflow-x-auto">
+      <VSegmentedControl
+        v-model="active"
+        :options="guideOptions"
+        size="md"
+        aria-label="MCP 客户端"
+      />
+    </div>
 
-    <div class=":uno: overflow-hidden rounded-md bg-code text-code-foreground">
+    <div class=":uno: min-w-0 overflow-hidden rounded-md bg-code text-code-foreground">
       <div
         class=":uno: flex items-center justify-between gap-2 border-b border-code-foreground/10 px-3 py-1.5"
       >

@@ -90,7 +90,7 @@ function toolDisplayName(name: string) {
 
 <template>
   <div class=":uno: flex flex-col gap-3.5">
-    <div class=":uno: grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div class=":uno: grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <button
         type="button"
         class=":uno: flex flex-col gap-1.5 rounded-lg border border-border bg-surface p-3.5 text-left shadow-xs transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -201,65 +201,75 @@ function toolDisplayName(name: string) {
       <VButton color="primary" size="sm" @click="emit('create')">创建密钥</VButton>
     </div>
 
-    <div class=":uno: grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <VCard title="接入指引">
-        <McpConnectionGuide />
-      </VCard>
+    <div
+      class=":uno: grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+    >
+      <div class=":uno: min-w-0">
+        <VCard title="接入指引">
+          <McpConnectionGuide />
+        </VCard>
+      </div>
 
-      <VCard flush title="最近调用">
-        <template #actions>
-          <button
-            type="button"
-            class=":uno: inline-flex items-center gap-1 rounded text-xs font-medium text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            @click="emit('navigate', 'calls')"
-          >
-            查看全部
-            <ArrowRightIcon class=":uno: h-3.5 w-3.5" />
-          </button>
-        </template>
-
-        <div v-if="recentCalls.length" class=":uno: flex flex-col">
-          <div
-            v-for="call in recentCalls"
-            :key="call.id"
-            class=":uno: flex items-center gap-2.5 border-b border-border px-4 py-2.5 last:border-b-0"
-          >
-            <span
-              class=":uno: inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full"
-              :class="{
-                'bg-success-soft text-success-strong': outcomeKind(call.outcome) === 'success',
-                'bg-danger-soft text-danger-strong': outcomeKind(call.outcome) === 'error',
-                'bg-surface-muted text-foreground-muted': outcomeKind(call.outcome) === 'cancelled',
-              }"
-              aria-hidden="true"
+      <div class=":uno: min-w-0">
+        <VCard flush title="最近调用">
+          <template #actions>
+            <button
+              type="button"
+              class=":uno: inline-flex items-center gap-1 rounded text-xs font-medium text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              @click="emit('navigate', 'calls')"
             >
-              <CheckLineIcon v-if="outcomeKind(call.outcome) === 'success'" class=":uno: h-3 w-3" />
-              <CloseLineIcon
-                v-else-if="outcomeKind(call.outcome) === 'error'"
-                class=":uno: h-3 w-3"
-              />
-              <TimeLineIcon v-else class=":uno: h-3 w-3" />
-            </span>
-            <div class=":uno: min-w-0 flex-1">
-              <div class=":uno: truncate text-[13px] font-medium text-foreground">
-                {{ toolDisplayName(call.toolName) }}
+              查看全部
+              <ArrowRightIcon class=":uno: h-3.5 w-3.5" />
+            </button>
+          </template>
+
+          <div v-if="recentCalls.length" class=":uno: flex flex-col">
+            <div
+              v-for="call in recentCalls"
+              :key="call.id"
+              class=":uno: flex items-center gap-2.5 border-b border-border px-4 py-2.5 last:border-b-0"
+            >
+              <span
+                class=":uno: inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full"
+                :class="{
+                  'bg-success-soft text-success-strong': outcomeKind(call.outcome) === 'success',
+                  'bg-danger-soft text-danger-strong': outcomeKind(call.outcome) === 'error',
+                  'bg-surface-muted text-foreground-muted':
+                    outcomeKind(call.outcome) === 'cancelled',
+                }"
+                aria-hidden="true"
+              >
+                <CheckLineIcon
+                  v-if="outcomeKind(call.outcome) === 'success'"
+                  class=":uno: h-3 w-3"
+                />
+                <CloseLineIcon
+                  v-else-if="outcomeKind(call.outcome) === 'error'"
+                  class=":uno: h-3 w-3"
+                />
+                <TimeLineIcon v-else class=":uno: h-3 w-3" />
+              </span>
+              <div class=":uno: min-w-0 flex-1">
+                <div class=":uno: truncate text-[13px] font-medium text-foreground">
+                  {{ toolDisplayName(call.toolName) }}
+                </div>
+                <div class=":uno: mt-px truncate text-[11.5px] text-foreground-muted">
+                  {{ call.keyDisplayName }} · {{ call.toolName }} ·
+                  {{ formatDuration(call.durationMillis) }}
+                </div>
               </div>
-              <div class=":uno: mt-px truncate text-[11.5px] text-foreground-muted">
-                {{ call.keyDisplayName }} · {{ call.toolName }} ·
-                {{ formatDuration(call.durationMillis) }}
-              </div>
+              <span
+                v-tooltip="utils.date.format(call.startedAt)"
+                class=":uno: shrink-0 whitespace-nowrap text-[11.5px] text-foreground-subtle"
+                >{{ utils.date.timeAgo(call.startedAt) }}</span
+              >
             </div>
-            <span
-              v-tooltip="utils.date.format(call.startedAt)"
-              class=":uno: shrink-0 whitespace-nowrap text-[11.5px] text-foreground-subtle"
-              >{{ utils.date.timeAgo(call.startedAt) }}</span
-            >
           </div>
-        </div>
-        <div v-else class=":uno: px-4 py-10 text-center text-sm text-foreground-muted">
-          暂无调用记录
-        </div>
-      </VCard>
+          <div v-else class=":uno: px-4 py-10 text-center text-sm text-foreground-muted">
+            暂无调用记录
+          </div>
+        </VCard>
+      </div>
     </div>
   </div>
 </template>

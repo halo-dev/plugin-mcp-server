@@ -155,6 +155,10 @@ function normalizedText(wrapper: ReturnType<typeof mountCatalog>) {
   return wrapper.text().replace(/\s+/g, ' ')
 }
 
+function navButton(wrapper: ReturnType<typeof mountCatalog>, label: string) {
+  return wrapper.findAll('button').find((button) => button.text().startsWith(label))
+}
+
 function filterDropdown(wrapper: ReturnType<typeof mountCatalog>, ariaLabel: string) {
   const dropdown = wrapper
     .findAllComponents(FilterDropdownStub)
@@ -188,12 +192,10 @@ describe('McpToolCatalog', () => {
     const text = normalizedText(wrapper)
 
     expect(text).toContain('共 5 个工具')
-    const navButton = (label: string) =>
-      wrapper.findAll('button').find((button) => button.text().startsWith(label))
-    expect(navButton('全部工具')?.text()).toContain('5')
-    expect(navButton('文章管理')?.text()).toContain('3')
-    expect(navButton('页面管理')?.text()).toContain('1')
-    expect(navButton('友链管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '全部工具')?.text()).toContain('5')
+    expect(navButton(wrapper, '文章管理')?.text()).toContain('3')
+    expect(navButton(wrapper, '页面管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '友链管理')?.text()).toContain('1')
     expect(text).toContain('查询文章')
     expect(text).toContain('halo_list_posts')
     expect(text).toContain('分页查询文章。')
@@ -232,6 +234,7 @@ describe('McpToolCatalog', () => {
     const clear = wrapper.findAll('button').find((button) => button.text() === '清除筛选')
     await clear!.trigger('click')
     expect(normalizedText(wrapper)).toContain('共 5 个工具')
+    expect(navButton(wrapper, '全部工具')?.text()).toContain('5')
     expect((wrapper.get('input[aria-label="搜索工具"]').element as HTMLInputElement).value).toBe('')
   })
 
@@ -307,7 +310,16 @@ describe('McpToolCatalog', () => {
     expect(wrapper.text()).not.toContain('查询文章')
 
     await selectFilter(wrapper, '行为筛选', 'destructive')
+    expect(wrapper.text()).toContain('删除文章')
+    expect(wrapper.text()).not.toContain('没有找到匹配的工具')
+    expect(normalizedText(wrapper)).toContain('共 1 个工具')
+    expect(navButton(wrapper, '全部工具')?.attributes('aria-pressed')).toBe('true')
+    expect(navButton(wrapper, '文章管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '页面管理')).toBeUndefined()
+
+    await selectFilter(wrapper, '来源筛选', 'PLUGIN')
     expect(wrapper.text()).toContain('没有找到匹配的工具')
+    expect(normalizedText(wrapper)).toContain('共 0 个工具')
 
     const clear = wrapper.findAll('button').find((button) => button.text() === '清除筛选')
     await clear!.trigger('click')
@@ -316,6 +328,54 @@ describe('McpToolCatalog', () => {
     expect(filterDropdown(wrapper, '行为筛选').props('modelValue')).toBe('ALL')
     expect(normalizedText(wrapper)).toContain('来源 全部来源')
     expect(normalizedText(wrapper)).toContain('行为 全部行为')
+  })
+
+  it('recomputes left category counts and hides empty categories under filters', async () => {
+    const wrapper = mountCatalog()
+
+    await selectFilter(wrapper, '来源筛选', 'PLUGIN')
+    expect(normalizedText(wrapper)).toContain('共 1 个工具')
+    expect(navButton(wrapper, '全部工具')?.text()).toContain('1')
+    expect(navButton(wrapper, '友链管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '文章管理')).toBeUndefined()
+    expect(navButton(wrapper, '页面管理')).toBeUndefined()
+    expect(wrapper.text()).toContain('查询友链')
+
+    await selectFilter(wrapper, '来源筛选', 'ALL')
+    await selectFilter(wrapper, '行为筛选', 'destructive')
+    expect(normalizedText(wrapper)).toContain('共 1 个工具')
+    expect(navButton(wrapper, '全部工具')?.text()).toContain('1')
+    expect(navButton(wrapper, '文章管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '页面管理')).toBeUndefined()
+    expect(navButton(wrapper, '友链管理')).toBeUndefined()
+    expect(wrapper.text()).toContain('删除文章')
+
+    await selectFilter(wrapper, '行为筛选', 'ALL')
+    const search = wrapper.get('input[aria-label="搜索工具"]')
+    await search.setValue('分页查询')
+    expect(normalizedText(wrapper)).toContain('共 2 个工具')
+    expect(navButton(wrapper, '全部工具')?.text()).toContain('2')
+    expect(navButton(wrapper, '文章管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '页面管理')?.text()).toContain('1')
+    expect(navButton(wrapper, '友链管理')).toBeUndefined()
+  })
+
+  it('resets a selected category to all tools when it disappears under new filters', async () => {
+    const wrapper = mountCatalog()
+
+    await navButton(wrapper, '文章管理')!.trigger('click')
+    expect(normalizedText(wrapper)).toContain('共 3 个工具')
+    expect(navButton(wrapper, '文章管理')?.attributes('aria-pressed')).toBe('true')
+
+    await selectFilter(wrapper, '来源筛选', 'PLUGIN')
+    expect(normalizedText(wrapper)).toContain('共 1 个工具')
+    expect(wrapper.text()).toContain('查询友链')
+    expect(navButton(wrapper, '全部工具')?.attributes('aria-pressed')).toBe('true')
+    expect(navButton(wrapper, '文章管理')).toBeUndefined()
+
+    await selectFilter(wrapper, '来源筛选', 'ALL')
+    expect(normalizedText(wrapper)).toContain('共 5 个工具')
+    expect(navButton(wrapper, '全部工具')?.attributes('aria-pressed')).toBe('true')
   })
 
   it('stretches the category rail and keeps navigation sticky inside it', () => {

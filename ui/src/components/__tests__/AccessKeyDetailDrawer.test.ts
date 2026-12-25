@@ -121,6 +121,7 @@ describe('AccessKeyDetailDrawer', () => {
     expect(text).toContain('timeAgo:2026-12-24T02:10:00Z（formatted:2026-12-24T02:10:00Z）')
     expect(text).toContain('formatted:2027-03-24T04:10:00Z')
     expect(text).toContain('已授权 3 / 3 个工具')
+    expect(text).not.toContain('暂不可用')
     expect(text).toContain('文章管理 2')
     expect(text).toContain('页面管理 1')
     expect(text).toContain('查询文章')
@@ -171,6 +172,25 @@ describe('AccessKeyDetailDrawer', () => {
     ).toBe('danger')
   })
 
+  it('shows available tool total and marks stale allowed tools', () => {
+    const wrapper = mountDrawer({
+      ...baseKey,
+      allowedTools: ['halo_list_posts', 'halo_delete_post', 'halo_list_pages', 'missing_tool'],
+    })
+    const text = wrapper.text().replace(/\s+/g, ' ')
+
+    expect(text).toContain('已授权 3 / 3 个工具')
+    expect(text).toContain('· 1 个暂不可用')
+    expect(text).not.toContain('4 / 3')
+    expect(text).toContain('文章管理 2')
+    expect(text).toContain('页面管理 1')
+    expect(text).toContain('missing_tool')
+
+    const unavailableTags = wrapper.findAll('.v-tag').filter((tag) => tag.text() === '暂不可用')
+    expect(unavailableTags).toHaveLength(1)
+    expect(unavailableTags[0]?.attributes('data-color')).toBe('warning')
+  })
+
   it('omits the catalog total while the tool catalog is not loaded', () => {
     toolsData.value = undefined
     const wrapper = mountDrawer()
@@ -178,6 +198,7 @@ describe('AccessKeyDetailDrawer', () => {
 
     expect(text).toContain('已授权 3 个工具')
     expect(text).not.toContain('/ 0')
+    expect(text).not.toContain('暂不可用')
   })
 
   it('renders a header close button that emits close', async () => {
