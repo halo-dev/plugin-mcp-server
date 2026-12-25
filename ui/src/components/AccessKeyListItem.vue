@@ -12,7 +12,6 @@ import {
 } from '@halo-dev/components'
 import { utils } from '@halo-dev/ui-shared'
 import { computed } from 'vue'
-import DotsIcon from '~icons/mingcute/dots-line'
 
 const props = defineProps<{
   mcpAccessKey: McpAccessKey
