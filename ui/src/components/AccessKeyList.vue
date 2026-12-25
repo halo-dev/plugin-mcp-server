@@ -134,7 +134,7 @@ function handleDelete(key: McpAccessKey) {
     <template #header>
       <div class=":uno: flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3">
         <label
-          class=":uno: flex h-8 w-full max-w-[240px] items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2.5 text-foreground-muted focus-within:border-primary focus-within:ring-2 focus-within:ring-primary"
+          class=":uno: flex h-8 w-full max-w-[240px] items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2.5 text-foreground-muted focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 transition-all"
         >
           <SearchIcon class=":uno: h-3.5 w-3.5 shrink-0" />
           <input
