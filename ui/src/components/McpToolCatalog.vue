@@ -25,18 +25,16 @@ const { data: tools, isLoading, isError, isFetching, refetch } = useTools()
 
 const query = shallowRef('')
 const selectedCategory = shallowRef('')
-const sourceType = ref<FilterDropdownValue | undefined>('ALL')
-const behavior = ref<FilterDropdownValue | undefined>('ALL')
+const sourceType = ref<FilterDropdownValue | undefined>(undefined)
+const behavior = ref<FilterDropdownValue | undefined>(undefined)
 const selectedTool = shallowRef<McpTool>()
 
 const sourceOptions = [
-  { label: '全部来源', value: 'ALL' },
   { label: '内置工具', value: 'BUILT_IN' },
   { label: '插件工具', value: 'PLUGIN' },
 ]
 
 const behaviorOptions = [
-  { label: '全部行为', value: 'ALL' },
   { label: '只读', value: 'readOnly' },
   { label: '写入', value: 'write' },
   { label: '破坏性', value: 'destructive' },
@@ -86,8 +84,8 @@ const groups = computed(() => groupToolsByCategory(filteredTools.value))
 function clearFilters() {
   query.value = ''
   selectedCategory.value = ''
-  sourceType.value = 'ALL'
-  behavior.value = 'ALL'
+  sourceType.value = undefined
+  behavior.value = undefined
 }
 </script>
 
@@ -111,12 +109,16 @@ function clearFilters() {
           v-model="sourceType"
           label="来源"
           aria-label="来源筛选"
+          show-clear-option
+          clear-label="全部来源"
           :options="sourceOptions"
         />
         <VFilterDropdown
           v-model="behavior"
           label="行为"
           aria-label="行为筛选"
+          show-clear-option
+          clear-label="全部行为"
           :options="behaviorOptions"
         />
         <span class=":uno: flex-1"></span>
