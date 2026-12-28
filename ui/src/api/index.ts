@@ -8,17 +8,20 @@ export const mcpConsoleApiClient = new ConsoleApiMcpHaloRunV1alpha1McpAccessKeyA
 )
 
 export {
-  ListMcpRecentCallsOutcomeEnum,
-  McpRecentCallOutcomeEnum,
-  McpRecentCallSourceTypeEnum,
+  ListMcpCallsOutcomeEnum,
+  McpCallDetailOutcomeEnum,
+  McpCallDetailSourceTypeEnum,
+  McpCallOutcomeEnum,
+  McpCallSourceTypeEnum,
 } from './generated'
 
 export type {
   CreateMcpAccessKeyRequest,
   CreatedMcpAccessKey,
   McpAccessKey,
-  McpRecentCall,
-  McpRecentCallPage,
+  McpCall,
+  McpCallDetail,
+  McpCallPage,
   McpTool,
   McpToolSource,
   UpdateMcpAccessKeyRequest,

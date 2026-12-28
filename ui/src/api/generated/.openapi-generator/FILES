@@ -15,8 +15,9 @@ models/created-mcp-access-key.ts
 models/index.ts
 models/json-patch-inner.ts
 models/mcp-access-key.ts
-models/mcp-recent-call-page.ts
-models/mcp-recent-call.ts
+models/mcp-call-detail.ts
+models/mcp-call-page.ts
+models/mcp-call.ts
 models/mcp-tool-source.ts
 models/mcp-tool.ts
 models/move-operation.ts

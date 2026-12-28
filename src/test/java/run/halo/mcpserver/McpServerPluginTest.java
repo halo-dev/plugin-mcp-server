@@ -26,6 +26,9 @@ class McpServerPluginTest {
     @Mock
     McpRequestRateLimiter rateLimiter;
 
+    @Mock
+    McpRecentCallHistory recentCallHistory;
+
     @InjectMocks
     McpServerPlugin plugin;
 
@@ -34,5 +37,6 @@ class McpServerPluginTest {
         when(mcpServer.closeGracefully()).thenReturn(Mono.empty());
         plugin.start();
         plugin.stop();
+        org.mockito.Mockito.verify(recentCallHistory).shutdown();
     }
 }

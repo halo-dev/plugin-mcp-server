@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { McpRecentCallOutcomeEnum, type McpRecentCall } from '@/api'
+import { type McpCall, McpCallOutcomeEnum } from '@/api'
+import McpCallDetailDrawer from '@/components/McpCallDetailDrawer.vue'
 import McpConnectionGuide from '@/components/McpConnectionGuide.vue'
 import { useAccessKeys } from '@/composables/useAccessKeys'
 import { useRecentCalls } from '@/composables/useRecentCalls'
@@ -10,14 +11,14 @@ import { toolStats } from '@/utils/tool'
 import { VButton, VCard } from '@halo-dev/components'
 import { utils } from '@halo-dev/ui-shared'
 import { useNow } from '@vueuse/core'
-import { computed } from 'vue'
-import KeyIcon from '~icons/mingcute/key-2-line'
-import ToolIcon from '~icons/mingcute/tool-line'
-import FlashIcon from '~icons/mingcute/flash-line'
+import { computed, shallowRef } from 'vue'
+import ArrowRightIcon from '~icons/mingcute/arrow-right-line'
 import CheckLineIcon from '~icons/mingcute/check-line'
 import CloseLineIcon from '~icons/mingcute/close-line'
+import FlashIcon from '~icons/mingcute/flash-line'
+import KeyIcon from '~icons/mingcute/key-2-line'
 import TimeLineIcon from '~icons/mingcute/time-line'
-import ArrowRightIcon from '~icons/mingcute/arrow-right-line'
+import ToolIcon from '~icons/mingcute/tool-line'
 
 const emit = defineEmits<{
   navigate: [tab: McpTab]
@@ -27,12 +28,13 @@ const emit = defineEmits<{
 const { data: keys } = useAccessKeys()
 const { data: tools } = useTools()
 const now = useNow({ interval: 60_000 })
+const selectedCall = shallowRef<McpCall>()
 
 const totalQuery = computed(() => ({ page: 1, size: 1 }))
 const successQuery = computed(() => ({
   page: 1,
   size: 1,
-  outcome: McpRecentCallOutcomeEnum.Success,
+  outcome: McpCallOutcomeEnum.Success,
 }))
 const previewQuery = computed(() => ({ page: 1, size: 5 }))
 
@@ -77,7 +79,7 @@ function callSegmentWidth(count: number) {
   return `${(count / callTotal.value) * 100}%`
 }
 
-const recentCalls = computed<McpRecentCall[]>(() => recentPreview.value?.items ?? [])
+const recentCalls = computed<McpCall[]>(() => recentPreview.value?.items ?? [])
 
 const toolTitlesByName = computed(
   () => new Map((tools.value ?? []).map((tool) => [tool.name, tool.title || tool.name])),
@@ -159,7 +161,7 @@ function toolDisplayName(name: string) {
         @click="emit('navigate', 'calls')"
       >
         <div class=":uno: flex items-center justify-between gap-2 text-foreground-muted">
-          <span class=":uno: text-xs font-medium">最近调用</span>
+          <span class=":uno: text-xs font-medium">调用记录</span>
           <span
             class=":uno: inline-flex h-[26px] w-[26px] items-center justify-center rounded-md bg-surface-muted"
           >
@@ -224,10 +226,12 @@ function toolDisplayName(name: string) {
           </template>
 
           <div v-if="recentCalls.length" class=":uno: flex flex-col">
-            <div
+            <button
               v-for="call in recentCalls"
               :key="call.id"
-              class=":uno: flex items-center gap-2.5 border-b border-border px-4 py-2.5 last:border-b-0"
+              type="button"
+              class=":uno: flex w-full items-center gap-2.5 border-b border-border px-4 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none"
+              @click="selectedCall = call"
             >
               <span
                 class=":uno: inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full"
@@ -263,7 +267,7 @@ function toolDisplayName(name: string) {
                 class=":uno: shrink-0 whitespace-nowrap text-[11.5px] text-foreground-subtle"
                 >{{ utils.date.timeAgo(call.startedAt) }}</span
               >
-            </div>
+            </button>
           </div>
           <div v-else class=":uno: px-4 py-10 text-center text-sm text-foreground-muted">
             暂无调用记录
@@ -272,4 +276,6 @@ function toolDisplayName(name: string) {
       </div>
     </div>
   </div>
+
+  <McpCallDetailDrawer v-if="selectedCall" :call="selectedCall" @close="selectedCall = undefined" />
 </template>
