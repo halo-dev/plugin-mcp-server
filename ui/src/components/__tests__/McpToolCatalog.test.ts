@@ -117,6 +117,8 @@ const FilterDropdownStub = defineComponent({
       type: Array as PropType<{ label: string; value?: unknown }[]>,
       default: () => [],
     },
+    showClearOption: { type: Boolean, default: false },
+    clearLabel: { type: String, default: '' },
   },
   emits: ['update:modelValue'],
   setup(props) {
@@ -126,7 +128,7 @@ const FilterDropdownStub = defineComponent({
     return { selectedLabel }
   },
   template:
-    '<div class="filter-dropdown-stub" :aria-label="ariaLabel" :data-value="modelValue">{{ label }} {{ selectedLabel }}</div>',
+    '<div class="filter-dropdown-stub" :aria-label="ariaLabel" :data-value="modelValue">{{ label }}<span v-if="selectedLabel" data-filter-trigger-value> {{ selectedLabel }}</span></div>',
 })
 
 function mountCatalog() {
@@ -172,7 +174,7 @@ function filterDropdown(wrapper: ReturnType<typeof mountCatalog>, ariaLabel: str
 async function selectFilter(
   wrapper: ReturnType<typeof mountCatalog>,
   ariaLabel: string,
-  value: string,
+  value?: string,
 ) {
   filterDropdown(wrapper, ariaLabel).vm.$emit('update:modelValue', value)
   await nextTick()
@@ -260,20 +262,28 @@ describe('McpToolCatalog', () => {
     const wrapper = mountCatalog()
 
     expect(filterDropdown(wrapper, '来源筛选').props('label')).toBe('来源')
+    expect(filterDropdown(wrapper, '来源筛选').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '来源筛选').props('showClearOption')).toBe(true)
+    expect(filterDropdown(wrapper, '来源筛选').props('clearLabel')).toBe('全部来源')
     expect(filterDropdown(wrapper, '来源筛选').props('options')).toEqual([
-      { label: '全部来源', value: 'ALL' },
       { label: '内置工具', value: 'BUILT_IN' },
       { label: '插件工具', value: 'PLUGIN' },
     ])
     expect(filterDropdown(wrapper, '行为筛选').props('label')).toBe('行为')
+    expect(filterDropdown(wrapper, '行为筛选').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '行为筛选').props('showClearOption')).toBe(true)
+    expect(filterDropdown(wrapper, '行为筛选').props('clearLabel')).toBe('全部行为')
     expect(filterDropdown(wrapper, '行为筛选').props('options')).toEqual([
-      { label: '全部行为', value: 'ALL' },
       { label: '只读', value: 'readOnly' },
       { label: '写入', value: 'write' },
       { label: '破坏性', value: 'destructive' },
     ])
-    expect(normalizedText(wrapper)).toContain('来源 全部来源')
-    expect(normalizedText(wrapper)).toContain('行为 全部行为')
+    expect(filterDropdown(wrapper, '来源筛选').find('[data-filter-trigger-value]').exists()).toBe(
+      false,
+    )
+    expect(filterDropdown(wrapper, '行为筛选').find('[data-filter-trigger-value]').exists()).toBe(
+      false,
+    )
     expect(wrapper.find('select').exists()).toBe(false)
   })
 
@@ -285,8 +295,14 @@ describe('McpToolCatalog', () => {
     expect(wrapper.text()).not.toContain('查询文章')
     expect(normalizedText(wrapper)).toContain('共 1 个工具')
     expect(filterDropdown(wrapper, '来源筛选').props('modelValue')).toBe('PLUGIN')
+    expect(filterDropdown(wrapper, '来源筛选').find('[data-filter-trigger-value]').text()).toBe(
+      '插件工具',
+    )
 
-    await selectFilter(wrapper, '来源筛选', 'ALL')
+    await selectFilter(wrapper, '来源筛选', undefined)
+    expect(filterDropdown(wrapper, '来源筛选').find('[data-filter-trigger-value]').exists()).toBe(
+      false,
+    )
     await selectFilter(wrapper, '行为筛选', 'destructive')
     expect(wrapper.text()).toContain('删除文章')
     expect(wrapper.text()).not.toContain('查询文章')
@@ -324,10 +340,14 @@ describe('McpToolCatalog', () => {
     const clear = wrapper.findAll('button').find((button) => button.text() === '清除筛选')
     await clear!.trigger('click')
     expect(normalizedText(wrapper)).toContain('共 5 个工具')
-    expect(filterDropdown(wrapper, '来源筛选').props('modelValue')).toBe('ALL')
-    expect(filterDropdown(wrapper, '行为筛选').props('modelValue')).toBe('ALL')
-    expect(normalizedText(wrapper)).toContain('来源 全部来源')
-    expect(normalizedText(wrapper)).toContain('行为 全部行为')
+    expect(filterDropdown(wrapper, '来源筛选').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '行为筛选').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '来源筛选').find('[data-filter-trigger-value]').exists()).toBe(
+      false,
+    )
+    expect(filterDropdown(wrapper, '行为筛选').find('[data-filter-trigger-value]').exists()).toBe(
+      false,
+    )
   })
 
   it('recomputes left category counts and hides empty categories under filters', async () => {
@@ -341,7 +361,7 @@ describe('McpToolCatalog', () => {
     expect(navButton(wrapper, '页面管理')).toBeUndefined()
     expect(wrapper.text()).toContain('查询友链')
 
-    await selectFilter(wrapper, '来源筛选', 'ALL')
+    await selectFilter(wrapper, '来源筛选', undefined)
     await selectFilter(wrapper, '行为筛选', 'destructive')
     expect(normalizedText(wrapper)).toContain('共 1 个工具')
     expect(navButton(wrapper, '全部工具')?.text()).toContain('1')
@@ -350,7 +370,7 @@ describe('McpToolCatalog', () => {
     expect(navButton(wrapper, '友链管理')).toBeUndefined()
     expect(wrapper.text()).toContain('删除文章')
 
-    await selectFilter(wrapper, '行为筛选', 'ALL')
+    await selectFilter(wrapper, '行为筛选', undefined)
     const search = wrapper.get('input[aria-label="搜索工具"]')
     await search.setValue('分页查询')
     expect(normalizedText(wrapper)).toContain('共 2 个工具')
@@ -373,7 +393,7 @@ describe('McpToolCatalog', () => {
     expect(navButton(wrapper, '全部工具')?.attributes('aria-pressed')).toBe('true')
     expect(navButton(wrapper, '文章管理')).toBeUndefined()
 
-    await selectFilter(wrapper, '来源筛选', 'ALL')
+    await selectFilter(wrapper, '来源筛选', undefined)
     expect(normalizedText(wrapper)).toContain('共 5 个工具')
     expect(navButton(wrapper, '全部工具')?.attributes('aria-pressed')).toBe('true')
   })

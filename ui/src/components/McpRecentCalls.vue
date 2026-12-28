@@ -44,10 +44,10 @@ const { mutateAsync: clearCalls, isLoading: isClearing } = useClearCalls()
 const page = ref(1)
 const keywordInput = shallowRef('')
 const debouncedKeyword = refDebounced(keywordInput, 250)
-const timeRange = ref<FilterDropdownValue | undefined>('')
-const keyId = ref<FilterDropdownValue | undefined>('')
-const toolName = ref<FilterDropdownValue | undefined>('')
-const outcome = ref<FilterDropdownValue | undefined>('')
+const timeRange = ref<FilterDropdownValue | undefined>(undefined)
+const keyId = ref<FilterDropdownValue | undefined>(undefined)
+const toolName = ref<FilterDropdownValue | undefined>(undefined)
+const outcome = ref<FilterDropdownValue | undefined>(undefined)
 const selectedCall = shallowRef<McpCall>()
 
 function filterValue(value: FilterDropdownValue | undefined) {
@@ -88,23 +88,16 @@ const query = computed(() => {
 const { data, isLoading, isError, error, refetch, isFetching } = useRecentCalls(query)
 
 const timeRangeOptions = [
-  { label: '全部时间', value: '' },
   { label: '近 24 小时', value: '24h' },
   { label: '近 7 天', value: '7d' },
   { label: '近 30 天', value: '30d' },
 ]
 
 const outcomeOptions = computed(() => {
-  return [
-    {
-      label: '全部',
-      value: '',
-    },
-    ...Object.values(McpCallOutcomeEnum).map((value) => ({
-      value,
-      label: outcomeLabels[value as McpCallOutcomeEnumType],
-    })),
-  ]
+  return Object.values(McpCallOutcomeEnum).map((value) => ({
+    value,
+    label: outcomeLabels[value as McpCallOutcomeEnumType],
+  }))
 })
 
 function handleRefresh() {
@@ -117,10 +110,10 @@ function handlePageChange(nextPage: number) {
 
 function clearFilters() {
   keywordInput.value = ''
-  timeRange.value = ''
-  keyId.value = ''
-  toolName.value = ''
-  outcome.value = ''
+  timeRange.value = undefined
+  keyId.value = undefined
+  toolName.value = undefined
+  outcome.value = undefined
   page.value = 1
 }
 
@@ -146,33 +139,25 @@ function confirmClearCalls() {
 }
 
 const keyFilterOptions = computed(() => {
-  return [
-    {
-      label: '全部',
-      value: '',
-    },
-    ...(keys.value?.map((key) => {
+  return (
+    keys.value?.map((key) => {
       return {
         label: `${key.displayName} (${key.keyPrefix}…)`,
         value: key.name,
       }
-    }) || []),
-  ]
+    }) || []
+  )
 })
 
 const toolFilterOptions = computed(() => {
-  return [
-    {
-      label: '全部',
-      value: '',
-    },
-    ...(tools.value?.map((tool) => {
+  return (
+    tools.value?.map((tool) => {
       return {
         label: tool.title ? `${tool.title} · ${tool.name}` : tool.name,
         value: tool.name,
       }
-    }) || []),
-  ]
+    }) || []
+  )
 })
 
 const toolTitlesByName = computed(() => {
@@ -251,10 +236,34 @@ function callHint(call: McpCall) {
           class=":uno: min-w-0 flex-1 border-none bg-transparent p-0 text-[13px] text-foreground outline-none placeholder:text-foreground-subtle"
         />
       </label>
-      <VFilterDropdown v-model="timeRange" label="时间" :options="timeRangeOptions" />
-      <VFilterDropdown v-model="keyId" label="密钥" :options="keyFilterOptions" />
-      <VFilterDropdown v-model="toolName" label="工具" :options="toolFilterOptions" />
-      <VFilterDropdown v-model="outcome" label="结果" :options="outcomeOptions" />
+      <VFilterDropdown
+        v-model="timeRange"
+        label="时间"
+        show-clear-option
+        clear-label="全部时间"
+        :options="timeRangeOptions"
+      />
+      <VFilterDropdown
+        v-model="keyId"
+        label="密钥"
+        show-clear-option
+        clear-label="全部"
+        :options="keyFilterOptions"
+      />
+      <VFilterDropdown
+        v-model="toolName"
+        label="工具"
+        show-clear-option
+        clear-label="全部"
+        :options="toolFilterOptions"
+      />
+      <VFilterDropdown
+        v-model="outcome"
+        label="结果"
+        show-clear-option
+        clear-label="全部"
+        :options="outcomeOptions"
+      />
       <button
         type="button"
         class=":uno: inline-flex items-center rounded px-1 py-0.5 text-xs font-medium text-link transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

@@ -2,7 +2,7 @@ import type { McpCallPage } from '@/api'
 import { McpCallOutcomeEnum, McpCallSourceTypeEnum } from '@/api'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, nextTick, ref, type Ref } from 'vue'
+import { computed, defineComponent, nextTick, ref, type PropType, type Ref } from 'vue'
 import McpRecentCalls from '../McpRecentCalls.vue'
 
 const { listMcpCalls, refreshMock, clearCallsMock, dialogWarningMock } = vi.hoisted(() => ({
@@ -227,10 +227,29 @@ const TagStub = defineComponent({
 })
 
 const FilterDropdownStub = defineComponent({
-  props: ['modelValue', 'label', 'options'],
+  props: {
+    modelValue: { type: [String, Number, Boolean], default: undefined },
+    label: { type: String, default: '' },
+    options: {
+      type: Array as PropType<{ label: string; value?: unknown }[]>,
+      default: () => [],
+    },
+    showClearOption: { type: Boolean, default: false },
+    clearLabel: { type: String, default: '' },
+  },
   emits: ['update:modelValue'],
-  template:
-    '<select :aria-label="label" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in options" :key="item.value" :value="item.value">{{ item.label }}</option></select>',
+  setup(props, { emit }) {
+    const selectValue = computed(() => props.modelValue ?? '')
+    function onChange(event: Event) {
+      const value = (event.target as HTMLSelectElement).value
+      emit('update:modelValue', value === '' ? undefined : value)
+    }
+    return { selectValue, onChange }
+  },
+  template: `<select :aria-label="label" :value="selectValue" @change="onChange">
+    <option v-if="showClearOption" value="">{{ clearLabel }}</option>
+    <option v-for="item in options" :key="item.value" :value="item.value">{{ item.label }}</option>
+  </select>`,
 })
 
 const DetailDrawerStub = defineComponent({
@@ -266,6 +285,16 @@ function mountComponent() {
       },
     },
   })
+}
+
+function filterDropdown(wrapper: ReturnType<typeof mountComponent>, label: string) {
+  const dropdown = wrapper
+    .findAllComponents(FilterDropdownStub)
+    .find((component) => component.props('label') === label)
+  if (!dropdown) {
+    throw new Error(`Filter dropdown not found: ${label}`)
+  }
+  return dropdown
 }
 
 describe('McpRecentCalls', () => {
@@ -366,6 +395,17 @@ describe('McpRecentCalls', () => {
     const { useRecentCalls } = await import('@/composables/useRecentCalls')
     const mockedUseRecentCalls = vi.mocked(useRecentCalls)
 
+    expect(filterDropdown(wrapper, '时间').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '时间').props('showClearOption')).toBe(true)
+    expect(filterDropdown(wrapper, '时间').props('clearLabel')).toBe('全部时间')
+    expect(filterDropdown(wrapper, '密钥').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '密钥').props('showClearOption')).toBe(true)
+    expect(filterDropdown(wrapper, '密钥').props('clearLabel')).toBe('全部')
+    expect(filterDropdown(wrapper, '工具').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '结果').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '结果').props('showClearOption')).toBe(true)
+    expect(filterDropdown(wrapper, '结果').props('clearLabel')).toBe('全部')
+
     const nextButton = wrapper.findAll('button').find((b) => b.text().includes('Next'))
     await nextButton!.trigger('click')
     const lastQueryBeforeFilter =
@@ -377,19 +417,36 @@ describe('McpRecentCalls', () => {
     let lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
     expect(lastQuery.value.page).toBe(1)
     expect(lastQuery.value.outcome).toBe('SUCCESS')
+    expect(filterDropdown(wrapper, '结果').props('modelValue')).toBe('SUCCESS')
+
+    await wrapper.get('select[aria-label="密钥"]').setValue('key-1')
+    await nextTick()
+    lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
+    expect(lastQuery.value.keyId).toBe('key-1')
 
     await wrapper.get('select[aria-label="时间"]').setValue('24h')
     await nextTick()
     lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
     expect(lastQuery.value.timeRange).toBe('24h')
+    expect(filterDropdown(wrapper, '时间').props('modelValue')).toBe('24h')
+
+    await wrapper.get('select[aria-label="时间"]').setValue('')
+    await nextTick()
+    lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
+    expect(lastQuery.value.timeRange).toBe('')
+    expect(filterDropdown(wrapper, '时间').props('modelValue')).toBeUndefined()
 
     const clear = wrapper.findAll('button').find((button) => button.text() === '清空筛选')
     await clear!.trigger('click')
     await nextTick()
     lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
     expect(lastQuery.value.page).toBe(1)
+    expect(lastQuery.value.keyId).toBeUndefined()
     expect(lastQuery.value.outcome).toBeUndefined()
     expect(lastQuery.value.timeRange).toBe('')
+    expect(filterDropdown(wrapper, '密钥').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '结果').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '时间').props('modelValue')).toBeUndefined()
   })
 
   it('shows unique tool filter labels and filters by the selected plugin tool', async () => {
@@ -418,6 +475,9 @@ describe('McpRecentCalls', () => {
     const toolSelect = wrapper.get('select[aria-label="工具"]')
     const labels = toolSelect.findAll('option').map((option) => option.text())
 
+    expect(filterDropdown(wrapper, '工具').props('modelValue')).toBeUndefined()
+    expect(filterDropdown(wrapper, '工具').props('showClearOption')).toBe(true)
+    expect(filterDropdown(wrapper, '工具').props('clearLabel')).toBe('全部')
     expect(labels).toEqual([
       '全部',
       '获取文章 · halo_get_post',
@@ -432,6 +492,11 @@ describe('McpRecentCalls', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(1)
     expect(rows[0]?.text()).toContain('ai-page-builder__list_pages')
+
+    await toolSelect.setValue('')
+    await nextTick()
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(filterDropdown(wrapper, '工具').props('modelValue')).toBeUndefined()
   })
 
   it('shows empty states and inline error handling', async () => {
