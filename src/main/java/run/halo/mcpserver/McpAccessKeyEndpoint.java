@@ -96,18 +96,45 @@ class McpAccessKeyEndpoint implements CustomEndpoint {
                                         .responseCode("200")
                                         .implementation(McpToolCatalog.ToolDescriptor[].class)))
                 .GET(
-                        "/recent-calls",
-                        this::recentCalls,
-                        builder -> builder.operationId("listMcpRecentCalls")
-                                .description("List recent MCP tool calls from the current plugin instance.")
+                        "/calls",
+                        this::calls,
+                        builder -> builder.operationId("listMcpCalls")
+                                .description("List persisted MCP tool call records.")
                                 .tag(tag)
                                 .parameter(queryParameter("page", "One-based page number.", Integer.class))
                                 .parameter(queryParameter("size", "Page size, up to 100.", Integer.class))
                                 .parameter(queryParameter("keyId", "Exact MCP access key ID.", String.class))
                                 .parameter(queryParameter("toolName", "Exact MCP tool name.", String.class))
                                 .parameter(queryParameter("outcome", "Exact call outcome.", McpCallOutcome.class))
-                                .response(
-                                        responseBuilder().responseCode("200").implementation(McpRecentCallPage.class)))
+                                .parameter(queryParameter(
+                                        "keyword",
+                                        "Case-insensitive substring match against tool, error, IP, user agent, arguments, or summary.",
+                                        String.class))
+                                .parameter(queryParameter(
+                                        "from", "Inclusive ISO-8601 start timestamp filter.", Instant.class))
+                                .parameter(
+                                        queryParameter("to", "Inclusive ISO-8601 end timestamp filter.", Instant.class))
+                                .response(responseBuilder().responseCode("200").implementation(McpCallPage.class)))
+                .GET(
+                        "/calls/{id}",
+                        this::callDetail,
+                        builder -> builder.operationId("getMcpCall")
+                                .description("Get full details of a persisted MCP tool call record.")
+                                .tag(tag)
+                                .parameter(parameterBuilder()
+                                        .name("id")
+                                        .in(ParameterIn.PATH)
+                                        .description("MCP call record ID.")
+                                        .required(true)
+                                        .implementation(Long.class))
+                                .response(responseBuilder().responseCode("200").implementation(McpCallDetail.class)))
+                .DELETE(
+                        "/calls",
+                        this::clearCalls,
+                        builder -> builder.operationId("clearMcpCalls")
+                                .description("Clear all persisted MCP tool call records.")
+                                .tag(tag)
+                                .response(responseBuilder().responseCode("204")))
                 .build();
     }
 
@@ -204,19 +231,67 @@ class McpAccessKeyEndpoint implements CustomEndpoint {
         return toolCatalog.tools().flatMap(tools -> ServerResponse.ok().bodyValue(tools));
     }
 
-    private Mono<ServerResponse> recentCalls(ServerRequest request) {
-        final McpRecentCallQuery query;
+    private Mono<ServerResponse> calls(ServerRequest request) {
+        final McpCallQuery query;
         try {
-            query = new McpRecentCallQuery(
+            var from = queryInstant(request, "from");
+            var to = queryInstant(request, "to");
+            if (from != null && to != null && from.isAfter(to)) {
+                throw new IllegalArgumentException("from must be before or equal to to");
+            }
+            var keyword = queryText(request, "keyword");
+            if (keyword != null && keyword.length() > 200) {
+                throw new IllegalArgumentException("keyword must not exceed 200 characters");
+            }
+            query = new McpCallQuery(
                     boundedQueryInt(request, "page", 1, 1, Integer.MAX_VALUE),
                     boundedQueryInt(request, "size", 20, 1, 100),
                     queryText(request, "keyId"),
                     queryText(request, "toolName"),
-                    queryOutcome(request));
+                    queryOutcome(request),
+                    keyword,
+                    from,
+                    to);
         } catch (IllegalArgumentException error) {
             return Mono.error(new ServerWebInputException(error.getMessage(), null, error));
         }
-        return ServerResponse.ok().bodyValue(recentCallHistory.list(query));
+        return recentCallHistory.list(query).flatMap(page -> ServerResponse.ok().bodyValue(page));
+    }
+
+    private Mono<ServerResponse> callDetail(ServerRequest request) {
+        final long id;
+        try {
+            id = Long.parseLong(request.pathVariable("id"));
+            if (id < 1) {
+                throw new IllegalArgumentException("id must be a positive integer");
+            }
+        } catch (IllegalArgumentException error) {
+            return Mono.error(new ServerWebInputException("id must be a positive integer", null, error));
+        }
+        return recentCallHistory
+                .get(id)
+                .onErrorMap(
+                        IllegalStateException.class,
+                        error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, error.getMessage(), error))
+                .flatMap(detail -> ServerResponse.ok().bodyValue(detail))
+                .switchIfEmpty(Mono.error(
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "MCP call record not found: " + id)));
+    }
+
+    private Mono<ServerResponse> clearCalls(ServerRequest request) {
+        return recentCallHistory.clear().then(ServerResponse.noContent().build());
+    }
+
+    private static Instant queryInstant(ServerRequest request, String name) {
+        var raw = queryText(request, name);
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return Instant.parse(raw);
+        } catch (java.time.format.DateTimeParseException error) {
+            throw new IllegalArgumentException(name + " must be a valid ISO-8601 instant", error);
+        }
     }
 
     private static int boundedQueryInt(ServerRequest request, String name, int defaultValue, int minimum, int maximum) {

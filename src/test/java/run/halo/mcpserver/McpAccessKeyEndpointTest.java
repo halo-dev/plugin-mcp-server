@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
@@ -209,8 +210,8 @@ class McpAccessKeyEndpointTest {
     }
 
     @Test
-    void listsRecentCallsWithFilters() {
-        var call = new McpRecentCall(
+    void listsCallsWithFilters() {
+        var call = new McpCallSummary(
                 1,
                 Instant.parse("2026-08-21T08:00:00Z"),
                 12,
@@ -220,34 +221,128 @@ class McpAccessKeyEndpointTest {
                 "admin",
                 "halo_get_post",
                 McpToolSourceType.BUILT_IN,
-                "plugin-mcp-server",
+                "mcp-server",
                 McpCallOutcome.SUCCESS,
-                null);
+                null,
+                null,
+                "203.0.113.10",
+                "Claude-Code/2.0",
+                "Loaded post",
+                true,
+                true);
         when(recentCallHistory.list(any()))
-                .thenReturn(new McpRecentCallPage(java.util.List.of(call), 2, 10, 11, 2, false));
+                .thenReturn(reactor.core.publisher.Mono.just(
+                        new McpCallPage(java.util.List.of(call), 2, 10, 11, 2, false, 90, true, null)));
 
         WebTestClient.bindToRouterFunction(endpoint.endpoint())
                 .build()
                 .get()
-                .uri("/recent-calls?page=2&size=10&keyId=key-1&toolName=halo_get_post&outcome=SUCCESS")
+                .uri(
+                        "/calls?page=2&size=10&keyId=key-1&toolName=halo_get_post&outcome=SUCCESS&keyword=post&from=2026-08-01T00:00:00Z&to=2026-08-31T23:59:59Z")
                 .exchange()
                 .expectStatus()
                 .isOk()
                 .expectBody()
                 .jsonPath("$.items[0].toolName")
                 .isEqualTo("halo_get_post")
+                .jsonPath("$.items[0].clientIp")
+                .isEqualTo("203.0.113.10")
                 .jsonPath("$.page")
                 .isEqualTo(2)
                 .jsonPath("$.total")
-                .isEqualTo(11);
+                .isEqualTo(11)
+                .jsonPath("$.retentionDays")
+                .isEqualTo(90)
+                .jsonPath("$.storageHealthy")
+                .isEqualTo(true);
     }
 
     @Test
-    void rejectsInvalidRecentCallPagination() {
+    void getsCallDetailAndHandlesMissingId() {
+        var detail = new McpCallDetail(
+                7,
+                Instant.parse("2026-08-21T08:00:00Z"),
+                18,
+                "key-1",
+                "Automation",
+                "hmcp_key",
+                "admin",
+                "halo_get_post",
+                McpToolSourceType.BUILT_IN,
+                "mcp-server",
+                McpCallOutcome.TOOL_ERROR,
+                "NOT_FOUND",
+                "Post not found: missing",
+                "req-7",
+                "203.0.113.10",
+                "Cursor/1.0",
+                "2025-11-25",
+                "{\"name\":\"missing\"}",
+                false,
+                null,
+                "{\"error\":{\"code\":\"NOT_FOUND\"}}",
+                false,
+                32L);
+        when(recentCallHistory.get(7L)).thenReturn(reactor.core.publisher.Mono.just(detail));
+        when(recentCallHistory.get(99L)).thenReturn(reactor.core.publisher.Mono.empty());
+
+        var client = WebTestClient.bindToRouterFunction(endpoint.endpoint()).build();
+        client.get()
+                .uri("/calls/7")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.id")
+                .isEqualTo(7)
+                .jsonPath("$.errorCode")
+                .isEqualTo("NOT_FOUND")
+                .jsonPath("$.errorMessage")
+                .isEqualTo("Post not found: missing")
+                .jsonPath("$.argumentsJson")
+                .isEqualTo("{\"name\":\"missing\"}");
+
+        client.get().uri("/calls/99").exchange().expectStatus().isNotFound();
+        client.get().uri("/calls/not-a-number").exchange().expectStatus().isBadRequest();
+    }
+
+    @Test
+    void returnsServiceUnavailableWhenCallDetailStorageFails() {
+        when(recentCallHistory.get(7L))
+                .thenReturn(reactor.core.publisher.Mono.error(
+                        new IllegalStateException("读取调用记录失败：simulated disk I/O error")));
+
         WebTestClient.bindToRouterFunction(endpoint.endpoint())
                 .build()
                 .get()
-                .uri("/recent-calls?size=101")
+                .uri("/calls/7")
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void clearsCalls() {
+        when(recentCallHistory.clear()).thenReturn(reactor.core.publisher.Mono.empty());
+
+        WebTestClient.bindToRouterFunction(endpoint.endpoint())
+                .build()
+                .delete()
+                .uri("/calls")
+                .exchange()
+                .expectStatus()
+                .isNoContent();
+
+        verify(recentCallHistory).clear();
+    }
+
+    @Test
+    void rejectsInvalidCallQueryParameters() {
+        var client = WebTestClient.bindToRouterFunction(endpoint.endpoint()).build();
+        client.get().uri("/calls?size=101").exchange().expectStatus().isBadRequest();
+        client.get().uri("/calls?from=invalid-time").exchange().expectStatus().isBadRequest();
+        client.get()
+                .uri("/calls?from=2026-08-22T00:00:00Z&to=2026-08-21T00:00:00Z")
                 .exchange()
                 .expectStatus()
                 .isBadRequest();

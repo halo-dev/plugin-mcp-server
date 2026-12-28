@@ -96,6 +96,7 @@ class McpKeyAuthenticationFilter implements BeforeSecurityWebFilter {
                                 if (permit == null) {
                                     return tooManyRequests(exchange).thenReturn(true);
                                 }
+                                var requestContext = McpRequestContext.fromExchange(exchange);
                                 var request = exchange.getRequest()
                                         .mutate()
                                         .headers(headers -> headers.remove(AUTHORIZATION))
@@ -106,6 +107,7 @@ class McpKeyAuthenticationFilter implements BeforeSecurityWebFilter {
                                                 .request(request)
                                                 .build()))
                                         .doFinally(ignored -> permit.close())
+                                        .contextWrite(McpRequestContext.withContext(requestContext))
                                         .contextWrite(org.springframework.security.core.context
                                                 .ReactiveSecurityContextHolder.withAuthentication(authentication))
                                         .thenReturn(true);

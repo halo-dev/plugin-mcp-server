@@ -38,14 +38,14 @@ vi.mock('@/composables/useRecentCalls', () => ({
 }))
 
 vi.mock('@/api', () => ({
-  McpRecentCallOutcomeEnum: {
+  McpCallOutcomeEnum: {
     Success: 'SUCCESS',
     ToolError: 'TOOL_ERROR',
     ProtocolError: 'PROTOCOL_ERROR',
     InternalError: 'INTERNAL_ERROR',
     Cancelled: 'CANCELLED',
   },
-  McpRecentCallSourceTypeEnum: {
+  McpCallSourceTypeEnum: {
     BuiltIn: 'BUILT_IN',
     Plugin: 'PLUGIN',
     Unknown: 'UNKNOWN',
@@ -89,6 +89,7 @@ function mountComponent() {
         VButton: ButtonStub,
         Button: ButtonStub,
         McpConnectionGuide: { template: '<div data-testid="connection-guide" />' },
+        McpCallDetailDrawer: { template: '<div data-testid="call-detail-drawer" />' },
       },
       directives: {
         tooltip: () => {},

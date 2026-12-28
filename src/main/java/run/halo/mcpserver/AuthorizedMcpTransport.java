@@ -90,15 +90,20 @@ final class AuthorizedMcpTransport implements McpStatelessServerTransport {
                 return recentCallHistory.observe(
                         authentication,
                         "",
+                        request.id(),
+                        null,
                         () -> Mono.just(protocolError(request, -32602, "Invalid tools/call parameters")));
             }
             var toolName = call.name() == null ? "" : call.name();
+            var toolArguments = arguments(call.arguments());
             var rateLimitTool = authentication.allowsAllTools()
                     ? catalog.hasProtocolTool(toolName).map(available -> available ? toolName : "<unauthorized>")
                     : Mono.just(authentication.allows(toolName) ? toolName : "<unauthorized>");
             return rateLimitTool.flatMap(name -> recentCallHistory.observe(
                     authentication,
                     toolName,
+                    request.id(),
+                    toolArguments,
                     () -> rateLimiter.allowTool(authentication.keyId(), name)
                             ? executeTool(context, request, handler, call, toolName)
                             : Mono.just(rateLimited(request))));

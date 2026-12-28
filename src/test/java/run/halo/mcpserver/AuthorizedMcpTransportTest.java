@@ -127,6 +127,11 @@ class AuthorizedMcpTransportTest {
         var rateLimiter = mock(McpRequestRateLimiter.class);
         when(rateLimiter.allowTool(any(), any())).thenReturn(true);
         var authorization = new McpAuthorization();
+        var recentCallHistory = mock(McpRecentCallHistory.class);
+        when(recentCallHistory.observe(any(), any(), any(), any(), any()))
+                .thenAnswer(invocation -> ((java.util.function.Supplier<Mono<McpSchema.JSONRPCResponse>>)
+                                invocation.getArgument(4))
+                        .get());
         var transport = new AuthorizedMcpTransport(
                 delegate,
                 new JacksonMcpJsonMapper(JsonMapper.shared()),
@@ -134,7 +139,7 @@ class AuthorizedMcpTransportTest {
                 registry,
                 authorization,
                 rateLimiter,
-                new McpRecentCallHistory());
+                recentCallHistory);
         var sdkHandler = mock(McpStatelessServerHandler.class);
         when(sdkHandler.handleNotification(any(), any())).thenReturn(Mono.empty());
         when(sdkHandler.handleRequest(any(), any()))

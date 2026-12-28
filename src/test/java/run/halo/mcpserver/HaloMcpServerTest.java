@@ -49,6 +49,9 @@ class HaloMcpServerTest {
     @Mock
     BuiltInTools builtInTools;
 
+    @org.junit.jupiter.api.io.TempDir
+    java.nio.file.Path tempDir;
+
     HaloMcpServer server;
     McpRecentCallHistory recentCallHistory;
     WebTestClient client;
@@ -69,7 +72,7 @@ class HaloMcpServerTest {
                 .thenReturn(java.util.List.of(searchTool.specification(), getPostTool.specification()));
         var registry = new McpToolRegistry(extensionGetter, authorization, pluginManager, Duration.ofSeconds(5));
         var catalog = new McpToolCatalog(builtInTools, registry, extensionClient);
-        recentCallHistory = new McpRecentCallHistory();
+        recentCallHistory = McpRecentCallHistory.forTest(tempDir.resolve("mcp-server.sqlite"));
         rateLimiter = new McpRequestRateLimiter();
         server = new HaloMcpServer(
                 builtInTools, registry, catalog, authorization, rateLimiter, recentCallHistory, pluginContext);
@@ -90,6 +93,7 @@ class HaloMcpServerTest {
     @AfterEach
     void tearDown() {
         server.closeGracefully().block(Duration.ofSeconds(1));
+        recentCallHistory.shutdown();
     }
 
     @Test
@@ -191,8 +195,10 @@ class HaloMcpServerTest {
                 .jsonPath("$.result.tools[1].name")
                 .isEqualTo("halo_get_post");
 
+        recentCallHistory.flush();
         org.assertj.core.api.Assertions.assertThat(recentCallHistory
-                        .list(new McpRecentCallQuery(1, 20, null, null, null))
+                        .list(new McpCallQuery(1, 20, null, null, null, null, null, null))
+                        .block()
                         .total())
                 .isZero();
     }
@@ -208,21 +214,26 @@ class HaloMcpServerTest {
                           "jsonrpc":"2.0",
                           "id":5,
                           "method":"tools/call",
-                          "params":{"name":"halo_get_post","arguments":{"content":"must-not-be-recorded"}}
+                          "params":{"name":"halo_get_post","arguments":{"slug":"hello-world","apiToken":"recorded-as-is"}}
                         }
                         """)
                 .exchange()
                 .expectStatus()
                 .isOk();
 
-        var page = recentCallHistory.list(new McpRecentCallQuery(1, 20, null, null, null));
+        recentCallHistory.flush();
+        var page = recentCallHistory
+                .list(new McpCallQuery(1, 20, null, null, null, null, null, null))
+                .block();
         org.assertj.core.api.Assertions.assertThat(page.total()).isEqualTo(1);
         org.assertj.core.api.Assertions.assertThat(page.items().getFirst().toolName())
                 .isEqualTo("halo_get_post");
         org.assertj.core.api.Assertions.assertThat(page.items().getFirst().outcome())
                 .isEqualTo(McpCallOutcome.SUCCESS);
-        org.assertj.core.api.Assertions.assertThat(page.items().getFirst().toString())
-                .doesNotContain("must-not-be-recorded");
+        var detail = recentCallHistory.get(page.items().getFirst().id()).block();
+        org.assertj.core.api.Assertions.assertThat(detail.argumentsJson())
+                .contains("hello-world")
+                .contains("recorded-as-is");
     }
 
     @Test
@@ -305,7 +316,10 @@ class HaloMcpServerTest {
                 .jsonPath("$.result.content[0].text")
                 .isEqualTo("{\"message\":\"Hello Halo\"}");
 
-        var page = recentCallHistory.list(new McpRecentCallQuery(1, 20, null, null, null));
+        recentCallHistory.flush();
+        var page = recentCallHistory
+                .list(new McpCallQuery(1, 20, null, null, null, null, null, null))
+                .block();
         org.assertj.core.api.Assertions.assertThat(page.total()).isEqualTo(1);
         org.assertj.core.api.Assertions.assertThat(page.items().getFirst().toolName())
                 .isEqualTo("demo__hello");

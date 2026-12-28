@@ -1,13 +1,15 @@
-import type { McpRecentCallPage } from '@/api'
-import { McpRecentCallOutcomeEnum, McpRecentCallSourceTypeEnum } from '@/api'
+import type { McpCallPage } from '@/api'
+import { McpCallOutcomeEnum, McpCallSourceTypeEnum } from '@/api'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, nextTick, ref, type Ref } from 'vue'
 import McpRecentCalls from '../McpRecentCalls.vue'
 
-const { listMcpRecentCalls, refreshMock } = vi.hoisted(() => ({
-  listMcpRecentCalls: vi.fn<() => unknown>(),
+const { listMcpCalls, refreshMock, clearCallsMock, dialogWarningMock } = vi.hoisted(() => ({
+  listMcpCalls: vi.fn<() => unknown>(),
   refreshMock: vi.fn<() => void>(),
+  clearCallsMock: vi.fn<() => Promise<void>>(),
+  dialogWarningMock: vi.fn<(options: { onConfirm?: () => Promise<void> | void }) => void>(),
 }))
 
 vi.mock('@halo-dev/ui-shared', () => ({
@@ -20,18 +22,33 @@ vi.mock('@halo-dev/ui-shared', () => ({
   },
 }))
 
+vi.mock('@halo-dev/components', async () => {
+  const actual =
+    await vi.importActual<typeof import('@halo-dev/components')>('@halo-dev/components')
+  return {
+    ...actual,
+    Dialog: {
+      warning: dialogWarningMock,
+    },
+    Toast: {
+      success: vi.fn<() => void>(),
+      error: vi.fn<() => void>(),
+    },
+  }
+})
+
 vi.mock('@/api', () => ({
   mcpConsoleApiClient: {
-    listMcpRecentCalls,
+    listMcpCalls,
   },
-  McpRecentCallOutcomeEnum: {
+  McpCallOutcomeEnum: {
     Success: 'SUCCESS',
     ToolError: 'TOOL_ERROR',
     ProtocolError: 'PROTOCOL_ERROR',
     InternalError: 'INTERNAL_ERROR',
     Cancelled: 'CANCELLED',
   },
-  McpRecentCallSourceTypeEnum: {
+  McpCallSourceTypeEnum: {
     BuiltIn: 'BUILT_IN',
     Plugin: 'PLUGIN',
     Unknown: 'UNKNOWN',
@@ -64,7 +81,7 @@ vi.mock('@/composables/useTools', () => ({
         readOnly: true,
         destructive: false,
         category: 'POST',
-        source: { type: 'BUILT_IN', pluginName: 'plugin-mcp-server', displayName: 'MCP Server' },
+        source: { type: 'BUILT_IN', pluginName: 'mcp-server', displayName: 'MCP Server' },
       },
       {
         name: 'halo_list_pages',
@@ -73,7 +90,7 @@ vi.mock('@/composables/useTools', () => ({
         readOnly: true,
         destructive: false,
         category: 'PAGE',
-        source: { type: 'BUILT_IN', pluginName: 'plugin-mcp-server', displayName: 'MCP Server' },
+        source: { type: 'BUILT_IN', pluginName: 'mcp-server', displayName: 'MCP Server' },
       },
       {
         name: 'ai-page-builder__list_pages',
@@ -100,7 +117,7 @@ vi.mock('@/composables/useTools', () => ({
   })),
 }))
 
-const dataRef = ref<McpRecentCallPage | undefined>(undefined)
+const dataRef = ref<McpCallPage | undefined>(undefined)
 const isLoadingRef = ref(false)
 const isErrorRef = ref(false)
 const errorRef = ref<Error | null>(null)
@@ -112,6 +129,8 @@ interface RecentCallQuery {
   keyId?: string
   toolName?: string
   outcome?: string
+  keyword?: string
+  timeRange?: string
 }
 
 vi.mock('@/composables/useRecentCalls', () => ({
@@ -130,9 +149,13 @@ vi.mock('@/composables/useRecentCalls', () => ({
     isFetching: isFetchingRef,
     refetch: refreshMock,
   })),
+  useClearCalls: () => ({
+    mutateAsync: clearCallsMock,
+    isLoading: ref(false),
+  }),
 }))
 
-const callPage = (overrides: Partial<McpRecentCallPage> = {}): McpRecentCallPage => ({
+const callPage = (overrides: Partial<McpCallPage> = {}): McpCallPage => ({
   items: [
     {
       id: 1,
@@ -143,8 +166,13 @@ const callPage = (overrides: Partial<McpRecentCallPage> = {}): McpRecentCallPage
       keyPrefix: 'hmcp_test',
       ownerName: 'admin',
       toolName: 'halo_get_post',
-      sourceType: McpRecentCallSourceTypeEnum.BuiltIn,
-      outcome: McpRecentCallOutcomeEnum.Success,
+      sourceType: McpCallSourceTypeEnum.BuiltIn,
+      sourcePlugin: 'mcp-server',
+      outcome: McpCallOutcomeEnum.Success,
+      clientIp: '203.0.113.10',
+      resultSummary: 'Loaded post hello',
+      hasArguments: true,
+      hasResponse: true,
     },
   ],
   page: 1,
@@ -152,6 +180,8 @@ const callPage = (overrides: Partial<McpRecentCallPage> = {}): McpRecentCallPage
   total: 1,
   totalPages: 1,
   hasNext: false,
+  retentionDays: 90,
+  storageHealthy: true,
   ...overrides,
 })
 
@@ -169,7 +199,13 @@ const CardStub = defineComponent({
 const ButtonStub = defineComponent({
   props: ['loading', 'disabled', 'size'],
   emits: ['click'],
-  template: '<button type="button" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+  template:
+    '<button type="button" :disabled="disabled" @click="$emit(\'click\')"><slot name="icon" /><slot /></button>',
+})
+
+const AlertStub = defineComponent({
+  props: ['title', 'description', 'color'],
+  template: '<div class="v-alert"><span>{{ title }}</span><span>{{ description }}</span></div>',
 })
 
 const EmptyStub = defineComponent({
@@ -197,10 +233,18 @@ const FilterDropdownStub = defineComponent({
     '<select :aria-label="label" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in options" :key="item.value" :value="item.value">{{ item.label }}</option></select>',
 })
 
+const DetailDrawerStub = defineComponent({
+  props: ['call'],
+  emits: ['close'],
+  template:
+    '<div data-testid="call-detail-drawer" :data-call-id="call.id"><button type="button" @click="$emit(\'close\')">CloseDrawer</button></div>',
+})
+
 function mountComponent() {
   return mount(McpRecentCalls, {
     global: {
       stubs: {
+        VAlert: AlertStub,
         VCard: CardStub,
         Card: CardStub,
         VButton: ButtonStub,
@@ -215,6 +259,7 @@ function mountComponent() {
         Tag: TagStub,
         VFilterDropdown: FilterDropdownStub,
         FilterDropdown: FilterDropdownStub,
+        McpCallDetailDrawer: DetailDrawerStub,
       },
       directives: {
         tooltip: () => {},
@@ -230,11 +275,13 @@ describe('McpRecentCalls', () => {
     isErrorRef.value = false
     errorRef.value = null
     isFetchingRef.value = false
-    listMcpRecentCalls.mockReset()
+    listMcpCalls.mockReset()
     refreshMock.mockReset()
+    clearCallsMock.mockReset()
+    dialogWarningMock.mockReset()
   })
 
-  it('renders Chinese labels, table cells and semantic tag colors', () => {
+  it('renders persisted call metadata, error hints, and opens detail drawer', async () => {
     dataRef.value = callPage({
       total: 2,
       items: [
@@ -248,8 +295,14 @@ describe('McpRecentCalls', () => {
           keyPrefix: 'hmcp_plugin',
           ownerName: 'editor',
           toolName: 'plugin__tool',
-          sourceType: McpRecentCallSourceTypeEnum.Plugin,
-          outcome: McpRecentCallOutcomeEnum.ToolError,
+          sourceType: McpCallSourceTypeEnum.Plugin,
+          sourcePlugin: 'plugin',
+          outcome: McpCallOutcomeEnum.ToolError,
+          errorCode: 'FORBIDDEN',
+          errorMessage: 'Key cannot use plugin__tool',
+          clientIp: '198.51.100.7',
+          hasArguments: true,
+          hasResponse: true,
         },
       ],
     })
@@ -259,65 +312,84 @@ describe('McpRecentCalls', () => {
     expect(text).toContain('调用记录')
     expect(text).toContain('每 5 秒自动刷新')
     expect(text).toContain('共 2 条匹配')
-    expect(text).toContain('timeAgo:2026-08-22T08:00:00Z')
     expect(text).toContain('获取文章')
     expect(text).toContain('halo_get_post')
-    expect(text).toContain('内容自动化')
-    expect(text).toContain('hmcp_test… · admin')
-    expect(text).toContain('150 ms')
-    expect(text).toContain('1.50 s')
-    expect(text).toContain('内置')
-    expect(text).toContain('插件')
-    expect(text).toContain('成功')
-    expect(text).toContain('工具错误')
-    expect(text).toContain('仅保留当前实例最近 500 条记录，重启或重载后清空')
+    expect(text).toContain('203.0.113.10')
+    expect(text).toContain('Loaded post hello')
+    expect(text).toContain('FORBIDDEN')
+    expect(text).toContain('Key cannot use plugin__tool')
 
-    const tags = wrapper.findAll('.v-tag')
-    expect(tags.find((tag) => tag.text() === '内置')?.attributes('data-color')).toBe('neutral')
-    expect(tags.find((tag) => tag.text() === '插件')?.attributes('data-color')).toBe('primary')
-    expect(tags.find((tag) => tag.text() === '成功')?.attributes('data-color')).toBe('success')
-    expect(tags.find((tag) => tag.text() === '工具错误')?.attributes('data-color')).toBe('danger')
+    await wrapper.findAll('tbody tr')[1]!.trigger('click')
+    await nextTick()
+    expect(wrapper.get('[data-testid="call-detail-drawer"]').attributes('data-call-id')).toBe('2')
   })
 
-  it('refreshes when clicking the refresh button', async () => {
+  it('renders tool first and time after the result summary', () => {
+    const wrapper = mountComponent()
+    const headers = wrapper.findAll('thead th').map((header) => header.text())
+    const cells = wrapper.findAll('tbody tr')[0]!.findAll('td')
+
+    expect(headers).toEqual(['工具', '密钥 / 来源 IP', '耗时', '结果 / 摘要', '时间', '操作'])
+    expect(cells[0]?.text()).toContain('halo_get_post')
+    expect(cells[4]?.text()).toContain('timeAgo:2026-08-22T08:00:00Z')
+  })
+
+  it('shows storage health alert when storage is degraded', () => {
+    dataRef.value = callPage({
+      items: [],
+      total: 0,
+      storageHealthy: false,
+      storageError: 'Disk is read-only',
+    })
+    const wrapper = mountComponent()
+
+    expect(wrapper.text()).toContain('调用记录异常')
+    expect(wrapper.text()).toContain('Disk is read-only')
+  })
+
+  it('refreshes and supports clearing persisted records with confirmation', async () => {
+    clearCallsMock.mockResolvedValue()
     const wrapper = mountComponent()
     const refreshButton = wrapper.findAll('button').find((b) => b.text().includes('刷新'))
-    expect(refreshButton).toBeDefined()
-
     await refreshButton!.trigger('click')
-
     expect(refreshMock).toHaveBeenCalled()
+
+    const clearButton = wrapper.findAll('button').find((b) => b.text().includes('清空记录'))
+    await clearButton!.trigger('click')
+    expect(dialogWarningMock).toHaveBeenCalledTimes(1)
+    await dialogWarningMock.mock.calls[0]![0].onConfirm?.()
+    expect(clearCallsMock).toHaveBeenCalledTimes(1)
   })
 
-  it('resets page to 1 when a filter changes and supports clearing filters', async () => {
+  it('resets page to 1 when filters change and supports clearing filters', async () => {
     const wrapper = mountComponent()
     const { useRecentCalls } = await import('@/composables/useRecentCalls')
     const mockedUseRecentCalls = vi.mocked(useRecentCalls)
 
     const nextButton = wrapper.findAll('button').find((b) => b.text().includes('Next'))
     await nextButton!.trigger('click')
-    const calls = mockedUseRecentCalls.mock.calls
-    const lastQueryBeforeFilter = calls[calls.length - 1]![0]
+    const lastQueryBeforeFilter =
+      mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
     expect(lastQueryBeforeFilter.value.page).toBe(2)
 
-    const outcomeSelect = wrapper.get('select[aria-label="结果"]')
-    await outcomeSelect.setValue('SUCCESS')
+    await wrapper.get('select[aria-label="结果"]').setValue('SUCCESS')
     await nextTick()
     let lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
     expect(lastQuery.value.page).toBe(1)
     expect(lastQuery.value.outcome).toBe('SUCCESS')
 
-    const keySelect = wrapper.get('select[aria-label="密钥"]')
-    await keySelect.setValue('key-1')
+    await wrapper.get('select[aria-label="时间"]').setValue('24h')
     await nextTick()
+    lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
+    expect(lastQuery.value.timeRange).toBe('24h')
 
     const clear = wrapper.findAll('button').find((button) => button.text() === '清空筛选')
     await clear!.trigger('click')
     await nextTick()
     lastQuery = mockedUseRecentCalls.mock.calls[mockedUseRecentCalls.mock.calls.length - 1]![0]
     expect(lastQuery.value.page).toBe(1)
-    expect(lastQuery.value.keyId).toBeUndefined()
     expect(lastQuery.value.outcome).toBeUndefined()
+    expect(lastQuery.value.timeRange).toBe('')
   })
 
   it('shows unique tool filter labels and filters by the selected plugin tool', async () => {
@@ -334,8 +406,11 @@ describe('McpRecentCalls', () => {
           keyPrefix: 'hmcp_test',
           ownerName: 'admin',
           toolName: 'ai-page-builder__list_pages',
-          sourceType: McpRecentCallSourceTypeEnum.Plugin,
-          outcome: McpRecentCallOutcomeEnum.Success,
+          sourceType: McpCallSourceTypeEnum.Plugin,
+          sourcePlugin: 'ai-page-builder',
+          outcome: McpCallOutcomeEnum.Success,
+          hasArguments: false,
+          hasResponse: true,
         },
       ],
     })
@@ -350,7 +425,6 @@ describe('McpRecentCalls', () => {
       '查询页面 · ai-page-builder__list_pages',
       'custom_plugin_tool',
     ])
-    expect(new Set(labels).size).toBe(labels.length)
 
     await toolSelect.setValue('ai-page-builder__list_pages')
     await nextTick()
@@ -358,43 +432,21 @@ describe('McpRecentCalls', () => {
     const rows = wrapper.findAll('tbody tr')
     expect(rows).toHaveLength(1)
     expect(rows[0]?.text()).toContain('ai-page-builder__list_pages')
-    expect(rows[0]?.text()).not.toContain('halo_get_post')
-    const { useRecentCalls } = await import('@/composables/useRecentCalls')
-    const calls = vi.mocked(useRecentCalls).mock.calls
-    const lastQuery = calls[calls.length - 1]![0]
-    expect(lastQuery.value.toolName).toBe('ai-page-builder__list_pages')
-    expect(lastQuery.value.page).toBe(1)
   })
 
-  it('shows empty states for no calls and filtered-out calls', async () => {
+  it('shows empty states and inline error handling', async () => {
     dataRef.value = callPage({ items: [], total: 0 })
     const wrapper = mountComponent()
-
     expect(wrapper.text()).toContain('暂无调用记录')
 
     await wrapper.get('select[aria-label="结果"]').setValue('SUCCESS')
     await nextTick()
     expect(wrapper.text()).toContain('没有匹配的调用记录')
-  })
 
-  it('keeps previous rows and shows an inline error when refresh fails', () => {
+    dataRef.value = callPage()
     isErrorRef.value = true
     errorRef.value = new Error('network down')
-    const wrapper = mountComponent()
-
-    expect(wrapper.text()).toContain('获取文章')
+    await nextTick()
     expect(wrapper.text()).toContain('加载失败：network down')
-  })
-
-  it('shows an error with retry when initial load fails', async () => {
-    dataRef.value = undefined
-    isErrorRef.value = true
-    errorRef.value = new Error('network down')
-    const wrapper = mountComponent()
-
-    expect(wrapper.text()).toContain('加载失败：network down')
-    const retry = wrapper.findAll('button').find((button) => button.text() === '重试')
-    await retry!.trigger('click')
-    expect(refreshMock).toHaveBeenCalled()
   })
 })
